@@ -20,6 +20,24 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [crops, setCrops] = useState([]);
+  const [cropLoading, setCropLoading] = useState(false);
+  const [cropError, setCropError] = useState("");
+  const [cropMessage, setCropMessage] = useState("");
+  const [showCropForm, setShowCropForm] = useState(false);
+  const [editingCrop, setEditingCrop] = useState(null);
+
+  const [cropForm, setCropForm] = useState({
+    farm_id: "",
+    crop_name: "",
+    variety: "",
+    planting_date: "",
+    expected_harvest_date: "",
+    area_acres: "",
+    status: "Growing",
+    notes: ""
+  });
+
   const [showForm, setShowForm] = useState(false);
   const [editingFarm, setEditingFarm] = useState(null);
 
@@ -50,11 +68,149 @@ function App() {
     }
   }
 
-  useEffect(() => {
-    if (activeMenu === "My Farms") {
-      loadFarms();
+ 
+  // Load crops from the database
+  async function loadCrops() {
+    setCropLoading(true);
+    setCropError("");
+
+    try {
+      const response = await fetch("/api/crops");
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to load crops");
+      }
+
+      setCrops(data.crops || []);
+    } catch (err) {
+      setCropError(err.message || "Could not load crops");
+    } finally {
+      setCropLoading(false);
     }
-  }, [activeMenu]);
+  }
+
+  // Reset crop form
+  function resetCropForm() {
+    setCropForm({
+      farm_id: "",
+      crop_name: "",
+      variety: "",
+      planting_date: "",
+      expected_harvest_date: "",
+      area_acres: "",
+      status: "Growing",
+      notes: ""
+    });
+
+    setEditingCrop(null);
+    setShowCropForm(false);
+  }
+
+  // Open crop form for editing
+  function openEditCropForm(crop) {
+    setCropForm({
+      farm_id: String(crop.farm_id),
+      crop_name: crop.crop_name,
+      variety: crop.variety || "",
+      planting_date: crop.planting_date || "",
+      expected_harvest_date: crop.expected_harvest_date || "",
+      area_acres: String(crop.area_acres),
+      status: crop.status || "Growing",
+      notes: crop.notes || ""
+    });
+
+    setEditingCrop(crop);
+    setShowCropForm(true);
+    setCropMessage("");
+    setCropError("");
+  }
+
+  // Save a new crop or update an existing crop
+  async function handleCropSubmit(event) {
+    event.preventDefault();
+    setCropMessage("");
+    setCropError("");
+
+    const payload = {
+      ...cropForm,
+      farm_id: Number(cropForm.farm_id),
+      area_acres: Number(cropForm.area_acres)
+    };
+
+    const isEditing = Boolean(editingCrop);
+
+    try {
+      const response = await fetch(
+        isEditing ? `/api/crops/${editingCrop.id}` : "/api/crops",
+        {
+          method: isEditing ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to save crop");
+      }
+
+      setCropMessage(
+        isEditing
+          ? "Crop updated successfully!"
+          : "Crop added successfully!"
+      );
+
+      resetCropForm();
+      await loadCrops();
+    } catch (err) {
+      setCropError(err.message || "Something went wrong");
+    }
+  }
+
+  // Delete a crop
+  async function deleteCrop(id) {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this crop?"
+    );
+
+    if (!confirmed) return;
+
+    setCropMessage("");
+    setCropError("");
+
+    try {
+      const response = await fetch(`/api/crops/${id}`, {
+        method: "DELETE"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to delete crop");
+      }
+
+      setCropMessage("Crop deleted successfully!");
+      await loadCrops();
+    } catch (err) {
+      setCropError(err.message || "Could not delete crop");
+    }
+  }
+
+ 
+useEffect(() => {
+  if (activeMenu === "My Farms") {
+    loadFarms();
+  }
+
+  if (activeMenu === "Crop Management") {
+    loadFarms();
+    loadCrops();
+  }
+}, [activeMenu]);
 
   function resetForm() {
     setForm({
@@ -445,7 +601,317 @@ function App() {
           </section>
         )}
 
-        {!["Dashboard", "My Farms"].includes(activeMenu) && (
+       
+        {activeMenu === "Crop Management" && (
+          <section className="farms-page">
+            <div className="farms-heading">
+              <div>
+                <h2>Crop Management 🌾</h2>
+                <p>Register, monitor and manage crops across your farms.</p>
+              </div>
+
+              <button
+                className="primary-button"
+                onClick={() => {
+                  setCropForm({
+                    farm_id: farms[0] ? String(farms[0].id) : "",
+                    crop_name: "",
+                    variety: "",
+                    planting_date: "",
+                    expected_harvest_date: "",
+                    area_acres: "",
+                    status: "Growing",
+                    notes: ""
+                  });
+                  setEditingCrop(null);
+                  setShowCropForm(true);
+                  setCropMessage("");
+                  setCropError("");
+                }}
+              >
+                + Add New Crop
+              </button>
+            </div>
+
+            <div className="farm-summary">
+              <div className="farm-summary-card">
+                <span>🌾</span>
+                <div>
+                  <small>Total Registered Crops</small>
+                  <h3>{crops.length}</h3>
+                </div>
+              </div>
+
+              <div className="farm-summary-card">
+                <span>📐</span>
+                <div>
+                  <small>Total Cultivated Area</small>
+                  <h3>
+                    {crops.reduce(
+                      (total, crop) =>
+                        total + Number(crop.area_acres || 0),
+                      0
+                    ).toLocaleString()} Acres
+                  </h3>
+                </div>
+              </div>
+            </div>
+
+            {cropMessage && (
+              <div className="success-message">{cropMessage}</div>
+            )}
+
+            {cropError && (
+              <div className="error-message">{cropError}</div>
+            )}
+
+            {showCropForm && (
+              <div className="panel farm-form-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h3>{editingCrop ? "Edit Crop" : "Register a New Crop"}</h3>
+                    <p>Enter the crop information below.</p>
+                  </div>
+
+                  <button
+                    className="close-button"
+                    type="button"
+                    onClick={resetCropForm}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <form onSubmit={handleCropSubmit}>
+                  <div className="farm-form-grid">
+                    <label>
+                      Select Farm *
+                      <select
+                        value={cropForm.farm_id}
+                        onChange={(e) =>
+                          setCropForm({
+                            ...cropForm,
+                            farm_id: e.target.value
+                          })
+                        }
+                        required
+                      >
+                        <option value="">Choose a registered farm</option>
+                        {farms.map((farm) => (
+                          <option key={farm.id} value={farm.id}>
+                            {farm.name} — {farm.location}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label>
+                      Crop Name *
+                      <input
+                        type="text"
+                        value={cropForm.crop_name}
+                        onChange={(e) =>
+                          setCropForm({
+                            ...cropForm,
+                            crop_name: e.target.value
+                          })
+                        }
+                        placeholder="Example: Rice"
+                        required
+                      />
+                    </label>
+
+                    <label>
+                      Crop Variety
+                      <input
+                        type="text"
+                        value={cropForm.variety}
+                        onChange={(e) =>
+                          setCropForm({
+                            ...cropForm,
+                            variety: e.target.value
+                          })
+                        }
+                        placeholder="Example: BPT 5204"
+                      />
+                    </label>
+
+                    <label>
+                      Cultivated Area (Acres) *
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        value={cropForm.area_acres}
+                        onChange={(e) =>
+                          setCropForm({
+                            ...cropForm,
+                            area_acres: e.target.value
+                          })
+                        }
+                        placeholder="Enter cultivated area"
+                        required
+                      />
+                    </label>
+
+                    <label>
+                      Planting Date
+                      <input
+                        type="date"
+                        value={cropForm.planting_date}
+                        onChange={(e) =>
+                          setCropForm({
+                            ...cropForm,
+                            planting_date: e.target.value
+                          })
+                        }
+                      />
+                    </label>
+
+                    <label>
+                      Expected Harvest Date
+                      <input
+                        type="date"
+                        value={cropForm.expected_harvest_date}
+                        onChange={(e) =>
+                          setCropForm({
+                            ...cropForm,
+                            expected_harvest_date: e.target.value
+                          })
+                        }
+                      />
+                    </label>
+
+                    <label>
+                      Crop Status
+                      <select
+                        value={cropForm.status}
+                        onChange={(e) =>
+                          setCropForm({
+                            ...cropForm,
+                            status: e.target.value
+                          })
+                        }
+                      >
+                        <option value="Planned">Planned</option>
+                        <option value="Growing">Growing</option>
+                        <option value="Harvested">Harvested</option>
+                      </select>
+                    </label>
+
+                    <label>
+                      Additional Notes
+                      <input
+                        type="text"
+                        value={cropForm.notes}
+                        onChange={(e) =>
+                          setCropForm({
+                            ...cropForm,
+                            notes: e.target.value
+                          })
+                        }
+                        placeholder="Optional crop notes"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="form-actions">
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      onClick={resetCropForm}
+                    >
+                      Cancel
+                    </button>
+
+                    <button className="primary-button" type="submit">
+                      {editingCrop ? "Save Changes" : "Add Crop"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            <div className="panel farms-table-panel">
+              <div className="panel-heading">
+                <div>
+                  <h3>Registered Crops</h3>
+                  <p>Crop records retrieved from your database.</p>
+                </div>
+
+                <button
+                  className="text-button"
+                  type="button"
+                  onClick={loadCrops}
+                >
+                  ↻ Refresh
+                </button>
+              </div>
+
+              {cropLoading ? (
+                <p className="farm-status">Loading crop records...</p>
+              ) : crops.length === 0 ? (
+                <div className="empty-farms">
+                  <span>🌱</span>
+                  <h3>No crops registered yet</h3>
+                  <p>Click Add New Crop to register your first crop.</p>
+                </div>
+              ) : (
+                <div className="table-scroll">
+                  <table className="farms-table">
+                    <thead>
+                      <tr>
+                        <th>Crop</th>
+                        <th>Farm</th>
+                        <th>Variety</th>
+                        <th>Area</th>
+                        <th>Planting Date</th>
+                        <th>Harvest Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {crops.map((crop) => (
+                        <tr key={crop.id}>
+                          <td><strong>{crop.crop_name}</strong></td>
+                          <td>{crop.farm_name}</td>
+                          <td>{crop.variety || "—"}</td>
+                          <td>{crop.area_acres} Acres</td>
+                          <td>{crop.planting_date || "—"}</td>
+                          <td>{crop.expected_harvest_date || "—"}</td>
+                          <td>{crop.status || "Growing"}</td>
+                          <td>
+                            <div className="table-actions">
+                              <button
+                                className="edit-button"
+                                type="button"
+                                onClick={() => openEditCropForm(crop)}
+                              >
+                                Edit
+                              </button>
+
+                              <button
+                                className="delete-button"
+                                type="button"
+                                onClick={() => deleteCrop(crop.id)}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        !["Dashboard", "My Farms", "Crop Management"].includes(activeMenu) && (
           <section className="panel placeholder-panel">
             <div className="placeholder-icon">🌱</div>
             <h2>{activeMenu}</h2>
