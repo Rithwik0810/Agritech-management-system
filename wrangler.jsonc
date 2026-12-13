@@ -5,6 +5,13 @@
   "main": "./worker/index.js",
   "compatibility_date": "2026-12-12",
   "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "agritech-db",
+      "database_id": "66fe2f21-d074-46c6-89cd-64fc1c5f956c"
+    }
+  ],
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
