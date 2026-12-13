@@ -145,6 +145,196 @@ export default {
       }
     }
 
+    
+    // ==================================
+    // CROP MANAGEMENT API
+    // ==================================
+
+    // List all crops
+    if (path === "/api/crops" && method === "GET") {
+      const result = await env.DB.prepare(`
+        SELECT crops.*, farms.name AS farm_name
+        FROM crops
+        JOIN farms ON crops.farm_id = farms.id
+        ORDER BY crops.id DESC
+      `).all();
+
+      return json({
+        success: true,
+        crops: result.results
+      });
+    }
+
+    // Create a crop
+    if (path === "/api/crops" && method === "POST") {
+      let body;
+
+      try {
+        body = await request.json();
+      } catch {
+        return json({ success: false, message: "Invalid JSON" }, 400);
+      }
+
+      const {
+        farm_id,
+        crop_name,
+        variety,
+        planting_date,
+        expected_harvest_date,
+        area_acres,
+        status,
+        notes
+      } = body;
+
+      if (
+        !Number.isInteger(Number(farm_id)) ||
+        Number(farm_id) <= 0 ||
+        typeof crop_name !== "string" ||
+        !crop_name.trim() ||
+        !Number.isFinite(Number(area_acres)) ||
+        Number(area_acres) <= 0
+      ) {
+        return json({
+          success: false,
+          message: "Valid farm, crop name and positive area are required"
+        }, 400);
+      }
+
+      const farm = await env.DB.prepare(
+        "SELECT id FROM farms WHERE id = ?"
+      ).bind(Number(farm_id)).first();
+
+      if (!farm) {
+        return json({
+          success: false,
+          message: "Selected farm does not exist"
+        }, 400);
+      }
+
+      const result = await env.DB.prepare(`
+        INSERT INTO crops (
+          farm_id, crop_name, variety, planting_date,
+          expected_harvest_date, area_acres, status, notes
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        Number(farm_id),
+        crop_name.trim(),
+        variety || null,
+        planting_date || null,
+        expected_harvest_date || null,
+        Number(area_acres),
+        status || "Growing",
+        notes || null
+      ).run();
+
+      return json({
+        success: true,
+        message: "Crop created successfully",
+        id: result.meta.last_row_id
+      }, 201);
+    }
+
+    // Find, update or delete a crop by ID
+    const cropMatch = path.match(/^\/api\/crops\/(\d+)$/);
+
+    if (cropMatch) {
+      const id = Number(cropMatch[1]);
+
+      if (method === "GET") {
+        const crop = await env.DB.prepare(`
+          SELECT crops.*, farms.name AS farm_name
+          FROM crops
+          JOIN farms ON crops.farm_id = farms.id
+          WHERE crops.id = ?
+        `).bind(id).first();
+
+        if (!crop) {
+          return json({ success: false, message: "Crop not found" }, 404);
+        }
+
+        return json({ success: true, crop });
+      }
+
+      if (method === "PUT") {
+        let body;
+
+        try {
+          body = await request.json();
+        } catch {
+          return json({ success: false, message: "Invalid JSON" }, 400);
+        }
+
+        const {
+          farm_id,
+          crop_name,
+          variety,
+          planting_date,
+          expected_harvest_date,
+          area_acres,
+          status,
+          notes
+        } = body;
+
+        if (
+          !Number.isInteger(Number(farm_id)) ||
+          Number(farm_id) <= 0 ||
+          typeof crop_name !== "string" ||
+          !crop_name.trim() ||
+          !Number.isFinite(Number(area_acres)) ||
+          Number(area_acres) <= 0
+        ) {
+          return json({
+            success: false,
+            message: "Valid farm, crop name and positive area are required"
+          }, 400);
+        }
+
+        const result = await env.DB.prepare(`
+          UPDATE crops
+          SET farm_id = ?, crop_name = ?, variety = ?,
+              planting_date = ?, expected_harvest_date = ?,
+              area_acres = ?, status = ?, notes = ?
+          WHERE id = ?
+        `).bind(
+          Number(farm_id),
+          crop_name.trim(),
+          variety || null,
+          planting_date || null,
+          expected_harvest_date || null,
+          Number(area_acres),
+          status || "Growing",
+          notes || null,
+          id
+        ).run();
+
+        if (result.meta.changes === 0) {
+          return json({ success: false, message: "Crop not found" }, 404);
+        }
+
+        return json({
+          success: true,
+          message: "Crop updated successfully"
+        });
+      }
+
+      if (method === "DELETE") {
+        const result = await env.DB.prepare(
+          "DELETE FROM crops WHERE id = ?"
+        ).bind(id).run();
+
+        if (result.meta.changes === 0) {
+          return json({ success: false, message: "Crop not found" }, 404);
+        }
+
+        return json({
+          success: true,
+          message: "Crop deleted successfully"
+        });
+      }
+    }
+
+    
     // Unknown API routes
     if (path.startsWith("/api/")) {
       return json({
