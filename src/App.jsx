@@ -911,7 +911,7 @@ useEffect(() => {
           </section>
         )}
 
-        !["Dashboard", "My Farms", "Crop Management"].includes(activeMenu) && (
+        {!["Dashboard", "My Farms", "Crop Management"].includes(activeMenu) && (
           <section className="panel placeholder-panel">
             <div className="placeholder-icon">🌱</div>
             <h2>{activeMenu}</h2>
