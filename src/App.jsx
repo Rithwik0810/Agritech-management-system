@@ -719,7 +719,10 @@ useEffect(() => {
   if (activeMenu === "Finance") {
   loadFarms();
   loadFinance();
-}
+  } 
+  if (activeMenu === "Weather") {
+  loadWeather();
+} 
 }, [activeMenu]);
 
   function resetForm() {
