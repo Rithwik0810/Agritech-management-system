@@ -41,6 +41,24 @@ const [inventoryMessage, setInventoryMessage] = useState("");
 const [showInventoryForm, setShowInventoryForm] = useState(false);
 const [editingInventory, setEditingInventory] = useState(null);
 
+  // Finance management states
+const [financeTransactions, setFinanceTransactions] = useState([]);
+const [financeLoading, setFinanceLoading] = useState(false);
+const [financeError, setFinanceError] = useState("");
+const [financeMessage, setFinanceMessage] = useState("");
+const [showFinanceForm, setShowFinanceForm] = useState(false);
+const [editingFinance, setEditingFinance] = useState(null);
+
+const [financeForm, setFinanceForm] = useState({
+  farm_id: "",
+  transaction_type: "Income",
+  category: "Crop Sales",
+  amount: "",
+  transaction_date: "",
+  payment_method: "Cash",
+  description: ""
+});
+  
 const [inventoryForm, setInventoryForm] = useState({
   farm_id: "",
   item_name: "",
