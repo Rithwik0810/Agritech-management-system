@@ -974,6 +974,39 @@ export default {
       }
     }
 
+ // Weather API
+if (url.pathname === "/api/weather" && request.method === "GET") {
+  try {
+    const latitude = 18.6725;
+    const longitude = 78.0941;
+
+    const weatherUrl =
+      `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FKolkata&forecast_days=7`;
+
+    const response = await fetch(weatherUrl);
+    const data = await response.json();
+
+    if (!response.ok) {
+      return Response.json(
+        { success: false, message: "Unable to fetch weather data" },
+        { status: 502 }
+      );
+    }
+
+    return Response.json({
+      success: true,
+      location: "Nizamabad, Telangana",
+      current: data.current,
+      daily: data.daily
+    });
+  } catch (error) {
+    return Response.json(
+      { success: false, message: "Weather service unavailable" },
+      { status: 500 }
+    );
+  }
+}
+    
     // Unknown API routes
     if (path.startsWith("/api/")) {
       return json({
