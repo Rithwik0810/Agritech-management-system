@@ -379,7 +379,148 @@ const [irrigationForm, setIrrigationForm] = useState({
     }
   } 
 
+
   
+  // Load inventory records from the database
+  async function loadInventory() {
+    setInventoryLoading(true);
+    setInventoryError("");
+
+    try {
+      const response = await fetch("/api/inventory");
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to load inventory");
+      }
+
+      setInventoryItems(data.inventory || []);
+    } catch (err) {
+      setInventoryError(err.message || "Could not load inventory");
+    } finally {
+      setInventoryLoading(false);
+    }
+  }
+
+  // Reset inventory form
+  function resetInventoryForm() {
+    setInventoryForm({
+      farm_id: "",
+      item_name: "",
+      category: "Seeds",
+      quantity: "",
+      unit: "Kg",
+      purchase_date: "",
+      expiry_date: "",
+      cost: "",
+      supplier: "",
+      notes: ""
+    });
+
+    setEditingInventory(null);
+    setShowInventoryForm(false);
+  }
+
+  // Open inventory form for editing
+  function openEditInventoryForm(item) {
+    setInventoryForm({
+      farm_id: String(item.farm_id),
+      item_name: item.item_name,
+      category: item.category,
+      quantity: String(item.quantity),
+      unit: item.unit,
+      purchase_date: item.purchase_date || "",
+      expiry_date: item.expiry_date || "",
+      cost: String(item.cost ?? ""),
+      supplier: item.supplier || "",
+      notes: item.notes || ""
+    });
+
+    setEditingInventory(item);
+    setShowInventoryForm(true);
+    setInventoryMessage("");
+    setInventoryError("");
+  }
+
+  // Save or update inventory item
+  async function handleInventorySubmit(event) {
+    event.preventDefault();
+    setInventoryMessage("");
+    setInventoryError("");
+
+    const payload = {
+      ...inventoryForm,
+      farm_id: Number(inventoryForm.farm_id),
+      quantity: Number(inventoryForm.quantity),
+      cost: inventoryForm.cost === ""
+        ? 0
+        : Number(inventoryForm.cost)
+    };
+
+    const isEditing = Boolean(editingInventory);
+
+    try {
+      const response = await fetch(
+        isEditing
+          ? `/api/inventory/${editingInventory.id}`
+          : "/api/inventory",
+        {
+          method: isEditing ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to save inventory item");
+      }
+
+      setInventoryMessage(
+        isEditing
+          ? "Inventory item updated successfully!"
+          : "Inventory item added successfully!"
+      );
+
+      resetInventoryForm();
+      await loadInventory();
+    } catch (err) {
+      setInventoryError(err.message || "Something went wrong");
+    }
+  }
+
+  // Delete inventory item
+  async function deleteInventory(id) {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this inventory item?"
+    );
+
+    if (!confirmed) return;
+
+    setInventoryMessage("");
+    setInventoryError("");
+
+    try {
+      const response = await fetch(`/api/inventory/${id}`, {
+        method: "DELETE"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to delete inventory item");
+      }
+
+      setInventoryMessage("Inventory item deleted successfully!");
+      await loadInventory();
+    } catch (err) {
+      setInventoryError(err.message || "Could not delete inventory item");
+    }
+  }
+
 useEffect(() => {
   if (activeMenu === "My Farms") {
     loadFarms();
