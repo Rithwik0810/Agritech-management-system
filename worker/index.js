@@ -571,6 +571,214 @@ export default {
       }
     }
 
+
+    
+    // ==================================
+    // INVENTORY MANAGEMENT API
+    // ==================================
+
+    // List all inventory records
+    if (path === "/api/inventory" && method === "GET") {
+      const result = await env.DB.prepare(`
+        SELECT inventory.*, farms.name AS farm_name
+        FROM inventory
+        JOIN farms ON inventory.farm_id = farms.id
+        ORDER BY inventory.id DESC
+      `).all();
+
+      return json({
+        success: true,
+        inventory: result.results
+      });
+    }
+
+    // Create an inventory record
+    if (path === "/api/inventory" && method === "POST") {
+      let body;
+
+      try {
+        body = await request.json();
+      } catch {
+        return json({ success: false, message: "Invalid JSON" }, 400);
+      }
+
+      const {
+        farm_id, item_name, category, quantity, unit,
+        purchase_date, expiry_date, cost, supplier, notes
+      } = body;
+
+      if (
+        !Number.isInteger(Number(farm_id)) ||
+        Number(farm_id) <= 0 ||
+        typeof item_name !== "string" || !item_name.trim() ||
+        typeof category !== "string" || !category.trim() ||
+        !Number.isFinite(Number(quantity)) ||
+        Number(quantity) <= 0 ||
+        typeof unit !== "string" || !unit.trim() ||
+        (cost !== "" && cost != null &&
+          (!Number.isFinite(Number(cost)) || Number(cost) < 0))
+      ) {
+        return json({
+          success: false,
+          message: "Valid farm, item, category, quantity and unit are required"
+        }, 400);
+      }
+
+      const farm = await env.DB.prepare(
+        "SELECT id FROM farms WHERE id = ?"
+      ).bind(Number(farm_id)).first();
+
+      if (!farm) {
+        return json({
+          success: false,
+          message: "Selected farm does not exist"
+        }, 400);
+      }
+
+      const result = await env.DB.prepare(`
+        INSERT INTO inventory (
+          farm_id, item_name, category, quantity, unit,
+          purchase_date, expiry_date, cost, supplier, notes
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        Number(farm_id),
+        item_name.trim(),
+        category.trim(),
+        Number(quantity),
+        unit.trim(),
+        purchase_date || null,
+        expiry_date || null,
+        cost === "" || cost == null ? 0 : Number(cost),
+        supplier || null,
+        notes || null
+      ).run();
+
+      return json({
+        success: true,
+        message: "Inventory item created successfully",
+        id: result.meta.last_row_id
+      }, 201);
+    }
+
+    // Find, update or delete an inventory item
+    const inventoryMatch = path.match(/^\/api\/inventory\/(\d+)$/);
+
+    if (inventoryMatch) {
+      const id = Number(inventoryMatch[1]);
+
+      if (method === "GET") {
+        const item = await env.DB.prepare(`
+          SELECT inventory.*, farms.name AS farm_name
+          FROM inventory
+          JOIN farms ON inventory.farm_id = farms.id
+          WHERE inventory.id = ?
+        `).bind(id).first();
+
+        if (!item) {
+          return json({
+            success: false,
+            message: "Inventory item not found"
+          }, 404);
+        }
+
+        return json({ success: true, item });
+      }
+
+      if (method === "PUT") {
+        let body;
+
+        try {
+          body = await request.json();
+        } catch {
+          return json({ success: false, message: "Invalid JSON" }, 400);
+        }
+
+        const {
+          farm_id, item_name, category, quantity, unit,
+          purchase_date, expiry_date, cost, supplier, notes
+        } = body;
+
+        if (
+          !Number.isInteger(Number(farm_id)) ||
+          Number(farm_id) <= 0 ||
+          typeof item_name !== "string" || !item_name.trim() ||
+          typeof category !== "string" || !category.trim() ||
+          !Number.isFinite(Number(quantity)) ||
+          Number(quantity) <= 0 ||
+          typeof unit !== "string" || !unit.trim() ||
+          (cost !== "" && cost != null &&
+            (!Number.isFinite(Number(cost)) || Number(cost) < 0))
+        ) {
+          return json({
+            success: false,
+            message: "Please provide valid inventory details"
+          }, 400);
+        }
+
+        const farm = await env.DB.prepare(
+          "SELECT id FROM farms WHERE id = ?"
+        ).bind(Number(farm_id)).first();
+
+        if (!farm) {
+          return json({
+            success: false,
+            message: "Selected farm does not exist"
+          }, 400);
+        }
+
+        const result = await env.DB.prepare(`
+          UPDATE inventory
+          SET farm_id = ?, item_name = ?, category = ?,
+              quantity = ?, unit = ?, purchase_date = ?,
+              expiry_date = ?, cost = ?, supplier = ?, notes = ?
+          WHERE id = ?
+        `).bind(
+          Number(farm_id),
+          item_name.trim(),
+          category.trim(),
+          Number(quantity),
+          unit.trim(),
+          purchase_date || null,
+          expiry_date || null,
+          cost === "" || cost == null ? 0 : Number(cost),
+          supplier || null,
+          notes || null,
+          id
+        ).run();
+
+        if (result.meta.changes === 0) {
+          return json({
+            success: false,
+            message: "Inventory item not found"
+          }, 404);
+        }
+
+        return json({
+          success: true,
+          message: "Inventory item updated successfully"
+        });
+      }
+
+      if (method === "DELETE") {
+        const result = await env.DB.prepare(
+          "DELETE FROM inventory WHERE id = ?"
+        ).bind(id).run();
+
+        if (result.meta.changes === 0) {
+          return json({
+            success: false,
+            message: "Inventory item not found"
+          }, 404);
+        }
+
+        return json({
+          success: true,
+          message: "Inventory item deleted successfully"
+        });
+      }
+    }
+
     
     // Unknown API routes
     if (path.startsWith("/api/")) {
