@@ -34,6 +34,26 @@ const [irrigationMessage, setIrrigationMessage] = useState("");
 const [showIrrigationForm, setShowIrrigationForm] = useState(false);
 const [editingIrrigation, setEditingIrrigation] = useState(null);
 
+  const [inventoryItems, setInventoryItems] = useState([]);
+const [inventoryLoading, setInventoryLoading] = useState(false);
+const [inventoryError, setInventoryError] = useState("");
+const [inventoryMessage, setInventoryMessage] = useState("");
+const [showInventoryForm, setShowInventoryForm] = useState(false);
+const [editingInventory, setEditingInventory] = useState(null);
+
+const [inventoryForm, setInventoryForm] = useState({
+  farm_id: "",
+  item_name: "",
+  category: "Seeds",
+  quantity: "",
+  unit: "Kg",
+  purchase_date: "",
+  expiry_date: "",
+  cost: "",
+  supplier: "",
+  notes: ""
+});
+  
 const [irrigationForm, setIrrigationForm] = useState({
   farm_id: "",
   crop_id: "",
