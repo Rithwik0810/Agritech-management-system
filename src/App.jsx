@@ -27,6 +27,23 @@ function App() {
   const [showCropForm, setShowCropForm] = useState(false);
   const [editingCrop, setEditingCrop] = useState(null);
 
+  const [irrigationRecords, setIrrigationRecords] = useState([]);
+const [irrigationLoading, setIrrigationLoading] = useState(false);
+const [irrigationError, setIrrigationError] = useState("");
+const [irrigationMessage, setIrrigationMessage] = useState("");
+const [showIrrigationForm, setShowIrrigationForm] = useState(false);
+const [editingIrrigation, setEditingIrrigation] = useState(null);
+
+const [irrigationForm, setIrrigationForm] = useState({
+  farm_id: "",
+  crop_id: "",
+  irrigation_method: "Drip",
+  water_quantity_litres: "",
+  irrigation_date: "",
+  duration_minutes: "",
+  status: "Scheduled",
+  notes: ""
+});
   const [cropForm, setCropForm] = useState({
     farm_id: "",
     crop_name: "",
