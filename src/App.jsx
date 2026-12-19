@@ -49,6 +49,10 @@ const [financeMessage, setFinanceMessage] = useState("");
 const [showFinanceForm, setShowFinanceForm] = useState(false);
 const [editingFinance, setEditingFinance] = useState(null);
 
+  // Weather management states
+const [weatherData, setWeatherData] = useState(null);
+const [weatherLoading, setWeatherLoading] = useState(false);
+const [weatherError, setWeatherError] = useState("");
 const [financeForm, setFinanceForm] = useState({
   farm_id: "",
   transaction_type: "Income",
