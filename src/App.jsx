@@ -539,6 +539,139 @@ const [irrigationForm, setIrrigationForm] = useState({
     }
   }
 
+  
+  // Load finance transactions from the database
+  async function loadFinance() {
+    setFinanceLoading(true);
+    setFinanceError("");
+
+    try {
+      const response = await fetch("/api/finance");
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to load finance records");
+      }
+
+      setFinanceTransactions(data.transactions || []);
+    } catch (err) {
+      setFinanceError(err.message || "Could not load finance records");
+    } finally {
+      setFinanceLoading(false);
+    }
+  }
+
+  // Reset finance form
+  function resetFinanceForm() {
+    setFinanceForm({
+      farm_id: "",
+      transaction_type: "Income",
+      category: "Crop Sales",
+      amount: "",
+      transaction_date: "",
+      payment_method: "Cash",
+      description: ""
+    });
+
+    setEditingFinance(null);
+    setShowFinanceForm(false);
+  }
+
+  // Open finance form for editing
+  function openEditFinanceForm(record) {
+    setFinanceForm({
+      farm_id: String(record.farm_id),
+      transaction_type: record.transaction_type,
+      category: record.category,
+      amount: String(record.amount),
+      transaction_date: record.transaction_date,
+      payment_method: record.payment_method || "Cash",
+      description: record.description || ""
+    });
+
+    setEditingFinance(record);
+    setShowFinanceForm(true);
+    setFinanceMessage("");
+    setFinanceError("");
+  }
+
+  // Add or update a finance transaction
+  async function handleFinanceSubmit(event) {
+    event.preventDefault();
+    setFinanceMessage("");
+    setFinanceError("");
+
+    const payload = {
+      ...financeForm,
+      farm_id: Number(financeForm.farm_id),
+      amount: Number(financeForm.amount)
+    };
+
+    const isEditing = Boolean(editingFinance);
+
+    try {
+      const response = await fetch(
+        isEditing
+          ? `/api/finance/${editingFinance.id}`
+          : "/api/finance",
+        {
+          method: isEditing ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to save transaction");
+      }
+
+      setFinanceMessage(
+        isEditing
+          ? "Transaction updated successfully!"
+          : "Transaction added successfully!"
+      );
+
+      resetFinanceForm();
+      await loadFinance();
+    } catch (err) {
+      setFinanceError(err.message || "Something went wrong");
+    }
+  }
+
+  // Delete a finance transaction
+  async function deleteFinance(id) {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this transaction?"
+    );
+
+    if (!confirmed) return;
+
+    setFinanceMessage("");
+    setFinanceError("");
+
+    try {
+      const response = await fetch(`/api/finance/${id}`, {
+        method: "DELETE"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to delete transaction");
+      }
+
+      setFinanceMessage("Transaction deleted successfully!");
+      await loadFinance();
+    } catch (err) {
+      setFinanceError(err.message || "Could not delete transaction");
+    }
+  }
+
+  
 useEffect(() => {
   if (activeMenu === "My Farms") {
     loadFarms();
