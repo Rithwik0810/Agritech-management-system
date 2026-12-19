@@ -536,6 +536,10 @@ useEffect(() => {
     loadCrops();
     loadIrrigation();
   }
+  if (activeMenu === "Inventory") {
+    loadFarms();
+    loadInventory();
+  }
 }, [activeMenu]);
 
   function resetForm() {
