@@ -1587,6 +1587,359 @@ useEffect(() => {
           </section>
         )}
 
+        
+        {activeMenu === "Inventory" && (
+          <section className="farms-page">
+            <div className="farms-heading">
+              <div>
+                <h2>Inventory Management 📦</h2>
+                <p>Track seeds, fertilizers, equipment and other farm supplies.</p>
+              </div>
+
+              <button
+                className="primary-button"
+                onClick={() => {
+                  setInventoryForm({
+                    farm_id: farms[0] ? String(farms[0].id) : "",
+                    item_name: "",
+                    category: "Seeds",
+                    quantity: "",
+                    unit: "Kg",
+                    purchase_date: "",
+                    expiry_date: "",
+                    cost: "",
+                    supplier: "",
+                    notes: ""
+                  });
+                  setEditingInventory(null);
+                  setShowInventoryForm(true);
+                  setInventoryMessage("");
+                  setInventoryError("");
+                }}
+              >
+                + Add Inventory
+              </button>
+            </div>
+
+            <div className="farm-summary">
+              <div className="farm-summary-card">
+                <span>📦</span>
+                <div>
+                  <small>Total Inventory Items</small>
+                  <h3>{inventoryItems.length}</h3>
+                </div>
+              </div>
+
+              <div className="farm-summary-card">
+                <span>💰</span>
+                <div>
+                  <small>Total Recorded Cost</small>
+                  <h3>
+                    ₹{inventoryItems.reduce(
+                      (total, item) => total + Number(item.cost || 0),
+                      0
+                    ).toLocaleString("en-IN")}
+                  </h3>
+                </div>
+              </div>
+            </div>
+
+            {inventoryMessage && (
+              <div className="success-message">{inventoryMessage}</div>
+            )}
+
+            {inventoryError && (
+              <div className="error-message">{inventoryError}</div>
+            )}
+
+            {showInventoryForm && (
+              <div className="panel farm-form-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h3>
+                      {editingInventory ? "Edit Inventory Item" : "Add Inventory Item"}
+                    </h3>
+                    <p>Enter the inventory details below.</p>
+                  </div>
+
+                  <button
+                    className="close-button"
+                    type="button"
+                    onClick={resetInventoryForm}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <form onSubmit={handleInventorySubmit}>
+                  <div className="farm-form-grid">
+                    <label>
+                      Select Farm *
+                      <select
+                        value={inventoryForm.farm_id}
+                        onChange={(e) =>
+                          setInventoryForm({
+                            ...inventoryForm,
+                            farm_id: e.target.value
+                          })
+                        }
+                        required
+                      >
+                        <option value="">Choose a farm</option>
+                        {farms.map((farm) => (
+                          <option key={farm.id} value={farm.id}>
+                            {farm.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label>
+                      Item Name *
+                      <input
+                        type="text"
+                        value={inventoryForm.item_name}
+                        onChange={(e) =>
+                          setInventoryForm({
+                            ...inventoryForm,
+                            item_name: e.target.value
+                          })
+                        }
+                        placeholder="e.g. Rice Seeds"
+                        required
+                      />
+                    </label>
+
+                    <label>
+                      Category *
+                      <select
+                        value={inventoryForm.category}
+                        onChange={(e) =>
+                          setInventoryForm({
+                            ...inventoryForm,
+                            category: e.target.value
+                          })
+                        }
+                      >
+                        <option value="Seeds">Seeds</option>
+                        <option value="Fertilizers">Fertilizers</option>
+                        <option value="Pesticides">Pesticides</option>
+                        <option value="Equipment">Equipment</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </label>
+
+                    <label>
+                      Quantity *
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        value={inventoryForm.quantity}
+                        onChange={(e) =>
+                          setInventoryForm({
+                            ...inventoryForm,
+                            quantity: e.target.value
+                          })
+                        }
+                        placeholder="Enter quantity"
+                        required
+                      />
+                    </label>
+
+                    <label>
+                      Unit *
+                      <select
+                        value={inventoryForm.unit}
+                        onChange={(e) =>
+                          setInventoryForm({
+                            ...inventoryForm,
+                            unit: e.target.value
+                          })
+                        }
+                      >
+                        <option value="Kg">Kg</option>
+                        <option value="Litres">Litres</option>
+                        <option value="Pieces">Pieces</option>
+                        <option value="Bags">Bags</option>
+                        <option value="Units">Units</option>
+                      </select>
+                    </label>
+
+                    <label>
+                      Purchase Date
+                      <input
+                        type="date"
+                        value={inventoryForm.purchase_date}
+                        onChange={(e) =>
+                          setInventoryForm({
+                            ...inventoryForm,
+                            purchase_date: e.target.value
+                          })
+                        }
+                      />
+                    </label>
+
+                    <label>
+                      Expiry Date
+                      <input
+                        type="date"
+                        value={inventoryForm.expiry_date}
+                        onChange={(e) =>
+                          setInventoryForm({
+                            ...inventoryForm,
+                            expiry_date: e.target.value
+                          })
+                        }
+                      />
+                    </label>
+
+                    <label>
+                      Cost (₹)
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={inventoryForm.cost}
+                        onChange={(e) =>
+                          setInventoryForm({
+                            ...inventoryForm,
+                            cost: e.target.value
+                          })
+                        }
+                        placeholder="Enter cost"
+                      />
+                    </label>
+
+                    <label>
+                      Supplier
+                      <input
+                        type="text"
+                        value={inventoryForm.supplier}
+                        onChange={(e) =>
+                          setInventoryForm({
+                            ...inventoryForm,
+                            supplier: e.target.value
+                          })
+                        }
+                        placeholder="Supplier name"
+                      />
+                    </label>
+
+                    <label>
+                      Additional Notes
+                      <input
+                        type="text"
+                        value={inventoryForm.notes}
+                        onChange={(e) =>
+                          setInventoryForm({
+                            ...inventoryForm,
+                            notes: e.target.value
+                          })
+                        }
+                        placeholder="Optional notes"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="form-actions">
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      onClick={resetInventoryForm}
+                    >
+                      Cancel
+                    </button>
+
+                    <button className="primary-button" type="submit">
+                      {editingInventory ? "Save Changes" : "Add Item"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            <div className="panel farms-table-panel">
+              <div className="panel-heading">
+                <div>
+                  <h3>Inventory Records</h3>
+                  <p>Manage your farm supplies and stock.</p>
+                </div>
+
+                <button
+                  className="text-button"
+                  type="button"
+                  onClick={loadInventory}
+                >
+                  ↻ Refresh
+                </button>
+              </div>
+
+              {inventoryLoading ? (
+                <p className="farm-status">Loading inventory...</p>
+              ) : inventoryItems.length === 0 ? (
+                <div className="empty-farms">
+                  <span>📦</span>
+                  <h3>No inventory items yet</h3>
+                  <p>Click Add Inventory to register your first item.</p>
+                </div>
+              ) : (
+                <div className="table-scroll">
+                  <table className="farms-table">
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th>Farm</th>
+                        <th>Category</th>
+                        <th>Quantity</th>
+                        <th>Purchase Date</th>
+                        <th>Expiry Date</th>
+                        <th>Cost</th>
+                        <th>Supplier</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {inventoryItems.map((item) => (
+                        <tr key={item.id}>
+                          <td><strong>{item.item_name}</strong></td>
+                          <td>{item.farm_name}</td>
+                          <td>{item.category}</td>
+                          <td>{item.quantity} {item.unit}</td>
+                          <td>{item.purchase_date || "—"}</td>
+                          <td>{item.expiry_date || "—"}</td>
+                          <td>₹{Number(item.cost || 0).toLocaleString("en-IN")}</td>
+                          <td>{item.supplier || "—"}</td>
+                          <td>
+                            <div className="table-actions">
+                              <button
+                                className="edit-button"
+                                type="button"
+                                onClick={() => openEditInventoryForm(item)}
+                              >
+                                Edit
+                              </button>
+
+                              <button
+                                className="delete-button"
+                                type="button"
+                                onClick={() => deleteInventory(item.id)}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
        {!["Dashboard", "My Farms", "Crop Management", "Irrigation", "Inventory"].includes(activeMenu) && (
           <section className="panel placeholder-panel">
             <div className="placeholder-icon">🌱</div>
