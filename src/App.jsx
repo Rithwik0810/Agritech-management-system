@@ -2095,6 +2095,359 @@ useEffect(() => {
           </section>
         )}
 
+        
+        {activeMenu === "Finance" && (
+          <section className="farms-page">
+
+            <div className="farms-heading">
+              <div>
+                <h2>Finance Management 💰</h2>
+                <p>Track farm income, expenses and financial performance.</p>
+              </div>
+
+              <button
+                className="primary-button"
+                onClick={() => {
+                  setFinanceForm({
+                    farm_id: farms[0] ? String(farms[0].id) : "",
+                    transaction_type: "Income",
+                    category: "Crop Sales",
+                    amount: "",
+                    transaction_date: "",
+                    payment_method: "Cash",
+                    description: ""
+                  });
+                  setEditingFinance(null);
+                  setShowFinanceForm(true);
+                  setFinanceMessage("");
+                  setFinanceError("");
+                }}
+              >
+                + Add Transaction
+              </button>
+            </div>
+
+            {/* Financial Summary */}
+            <div className="farm-summary">
+
+              <div className="farm-summary-card">
+                <span>📈</span>
+                <div>
+                  <small>Total Income</small>
+                  <h3>
+                    ₹{financeTransactions
+                      .filter(item => item.transaction_type === "Income")
+                      .reduce((total, item) => total + Number(item.amount || 0), 0)
+                      .toLocaleString("en-IN")}
+                  </h3>
+                </div>
+              </div>
+
+              <div className="farm-summary-card">
+                <span>📉</span>
+                <div>
+                  <small>Total Expenses</small>
+                  <h3>
+                    ₹{financeTransactions
+                      .filter(item => item.transaction_type === "Expense")
+                      .reduce((total, item) => total + Number(item.amount || 0), 0)
+                      .toLocaleString("en-IN")}
+                  </h3>
+                </div>
+              </div>
+
+              <div className="farm-summary-card">
+                <span>💵</span>
+                <div>
+                  <small>Net Balance</small>
+                  <h3>
+                    ₹{(
+                      financeTransactions
+                        .filter(item => item.transaction_type === "Income")
+                        .reduce((total, item) => total + Number(item.amount || 0), 0)
+                      -
+                      financeTransactions
+                        .filter(item => item.transaction_type === "Expense")
+                        .reduce((total, item) => total + Number(item.amount || 0), 0)
+                    ).toLocaleString("en-IN")}
+                  </h3>
+                </div>
+              </div>
+
+            </div>
+
+            {financeMessage && (
+              <div className="success-message">{financeMessage}</div>
+            )}
+
+            {financeError && (
+              <div className="error-message">{financeError}</div>
+            )}
+
+            {/* Add / Edit Transaction Form */}
+            {showFinanceForm && (
+              <div className="panel farm-form-panel">
+
+                <div className="panel-heading">
+                  <div>
+                    <h3>
+                      {editingFinance ? "Edit Transaction" : "Add Financial Transaction"}
+                    </h3>
+                    <p>Enter your farm income or expense details.</p>
+                  </div>
+
+                  <button
+                    className="close-button"
+                    type="button"
+                    onClick={resetFinanceForm}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <form onSubmit={handleFinanceSubmit}>
+
+                  <div className="farm-form-grid">
+
+                    <label>
+                      Select Farm *
+                      <select
+                        value={financeForm.farm_id}
+                        onChange={e => setFinanceForm({
+                          ...financeForm,
+                          farm_id: e.target.value
+                        })}
+                        required
+                      >
+                        <option value="">Choose a farm</option>
+                        {farms.map(farm => (
+                          <option key={farm.id} value={farm.id}>
+                            {farm.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label>
+                      Transaction Type *
+                      <select
+                        value={financeForm.transaction_type}
+                        onChange={e => setFinanceForm({
+                          ...financeForm,
+                          transaction_type: e.target.value,
+                          category: e.target.value === "Income"
+                            ? "Crop Sales"
+                            : "Seeds"
+                        })}
+                        required
+                      >
+                        <option value="Income">Income</option>
+                        <option value="Expense">Expense</option>
+                      </select>
+                    </label>
+
+                    <label>
+                      Category *
+                      <select
+                        value={financeForm.category}
+                        onChange={e => setFinanceForm({
+                          ...financeForm,
+                          category: e.target.value
+                        })}
+                        required
+                      >
+                        {financeForm.transaction_type === "Income" ? (
+                          <>
+                            <option value="Crop Sales">Crop Sales</option>
+                            <option value="Subsidy">Government Subsidy</option>
+                            <option value="Other Income">Other Income</option>
+                          </>
+                        ) : (
+                          <>
+                            <option value="Seeds">Seeds</option>
+                            <option value="Fertilizers">Fertilizers</option>
+                            <option value="Pesticides">Pesticides</option>
+                            <option value="Labour">Labour</option>
+                            <option value="Equipment">Equipment</option>
+                            <option value="Irrigation">Irrigation</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Other Expense">Other Expense</option>
+                          </>
+                        )}
+                      </select>
+                    </label>
+
+                    <label>
+                      Amount (₹) *
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        value={financeForm.amount}
+                        onChange={e => setFinanceForm({
+                          ...financeForm,
+                          amount: e.target.value
+                        })}
+                        placeholder="Enter amount"
+                        required
+                      />
+                    </label>
+
+                    <label>
+                      Transaction Date *
+                      <input
+                        type="date"
+                        value={financeForm.transaction_date}
+                        onChange={e => setFinanceForm({
+                          ...financeForm,
+                          transaction_date: e.target.value
+                        })}
+                        required
+                      />
+                    </label>
+
+                    <label>
+                      Payment Method
+                      <select
+                        value={financeForm.payment_method}
+                        onChange={e => setFinanceForm({
+                          ...financeForm,
+                          payment_method: e.target.value
+                        })}
+                      >
+                        <option value="Cash">Cash</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </label>
+
+                    <label>
+                      Description
+                      <input
+                        type="text"
+                        value={financeForm.description}
+                        onChange={e => setFinanceForm({
+                          ...financeForm,
+                          description: e.target.value
+                        })}
+                        placeholder="Optional details"
+                      />
+                    </label>
+
+                  </div>
+
+                  <div className="form-actions">
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      onClick={resetFinanceForm}
+                    >
+                      Cancel
+                    </button>
+
+                    <button className="primary-button" type="submit">
+                      {editingFinance ? "Save Changes" : "Add Transaction"}
+                    </button>
+                  </div>
+
+                </form>
+              </div>
+            )}
+
+            {/* Transaction History */}
+            <div className="panel farms-table-panel">
+
+              <div className="panel-heading">
+                <div>
+                  <h3>Financial Transactions</h3>
+                  <p>View and manage all recorded farm transactions.</p>
+                </div>
+
+                <button
+                  className="text-button"
+                  type="button"
+                  onClick={loadFinance}
+                >
+                  ↻ Refresh
+                </button>
+              </div>
+
+              {financeLoading ? (
+                <p className="farm-status">Loading financial records...</p>
+              ) : financeTransactions.length === 0 ? (
+                <div className="empty-farms">
+                  <span>💰</span>
+                  <h3>No financial records yet</h3>
+                  <p>
+                    Click Add Transaction to record your first income or expense.
+                  </p>
+                </div>
+              ) : (
+
+                <div className="table-scroll">
+                  <table className="farms-table">
+
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Farm</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Amount</th>
+                        <th>Payment</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {financeTransactions.map(record => (
+                        <tr key={record.id}>
+                          <td>{record.transaction_date}</td>
+                          <td>{record.farm_name}</td>
+                          <td>{record.transaction_type}</td>
+                          <td>{record.category}</td>
+                          <td>
+                            ₹{Number(record.amount).toLocaleString("en-IN")}
+                          </td>
+                          <td>{record.payment_method || "—"}</td>
+                          <td>{record.description || "—"}</td>
+
+                          <td>
+                            <div className="table-actions">
+
+                              <button
+                                className="edit-button"
+                                type="button"
+                                onClick={() => openEditFinanceForm(record)}
+                              >
+                                Edit
+                              </button>
+
+                              <button
+                                className="delete-button"
+                                type="button"
+                                onClick={() => deleteFinance(record.id)}
+                              >
+                                Delete
+                              </button>
+
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+
+                  </table>
+                </div>
+
+              )}
+
+            </div>
+          </section>
+        )}
+
        {!["Dashboard", "My Farms", "Crop Management", "Irrigation", "Inventory", "Finance"].includes(activeMenu) && (
           <section className="panel placeholder-panel">
             <div className="placeholder-icon">🌱</div>
