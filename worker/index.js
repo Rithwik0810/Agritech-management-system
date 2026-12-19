@@ -975,7 +975,7 @@ export default {
     }
 
  // Weather API
-if (url.pathname === "/api/weather" && request.method === "GET") {
+if (path === "/api/weather" && method === "GET") {
   try {
     const latitude = 18.6725;
     const longitude = 78.0941;
