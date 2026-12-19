@@ -565,6 +565,27 @@ const [irrigationForm, setIrrigationForm] = useState({
     }
   }
 
+  // Load live weather data
+async function loadWeather() {
+  setWeatherLoading(true);
+  setWeatherError("");
+
+  try {
+    const response = await fetch("/api/weather");
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to load weather data");
+    }
+
+    setWeatherData(data);
+  } catch (err) {
+    setWeatherError(err.message || "Could not load weather data");
+  } finally {
+    setWeatherLoading(false);
+  }
+}
+  
   // Reset finance form
   function resetFinanceForm() {
     setFinanceForm({
