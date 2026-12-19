@@ -2493,6 +2493,15 @@ useEffect(() => {
       </main>
     </div>
   );
+        {activeMenu === "Finance" && (
+          // Existing Finance dashboard
+        )}
+
+        // PASTE WEATHER DASHBOARD CODE HERE
+
+        {!["Dashboard", "My Farms", "Crop Management", "Irrigation", "Inventory", "Finance", "Weather"].includes(activeMenu) && (
+          // Existing placeholder
+        )}
 }
 
 function Dashboard() {
