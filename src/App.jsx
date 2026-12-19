@@ -691,6 +691,10 @@ useEffect(() => {
     loadFarms();
     loadInventory();
   }
+  if (activeMenu === "Finance") {
+  loadFarms();
+  loadFinance();
+}
 }, [activeMenu]);
 
   function resetForm() {
