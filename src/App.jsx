@@ -217,7 +217,149 @@ const [irrigationForm, setIrrigationForm] = useState({
     }
   }
 
- 
+
+    // Load irrigation records from the database
+  async function loadIrrigation() {
+    setIrrigationLoading(true);
+    setIrrigationError("");
+
+    try {
+      const response = await fetch("/api/irrigation");
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to load irrigation records");
+      }
+
+      setIrrigationRecords(data.irrigation || []);
+    } catch (err) {
+      setIrrigationError(err.message || "Could not load irrigation records");
+    } finally {
+      setIrrigationLoading(false);
+    }
+  }
+
+  // Reset irrigation form
+  function resetIrrigationForm() {
+    setIrrigationForm({
+      farm_id: "",
+      crop_id: "",
+      irrigation_method: "Drip",
+      water_quantity_litres: "",
+      irrigation_date: "",
+      duration_minutes: "",
+      status: "Scheduled",
+      notes: ""
+    });
+
+    setEditingIrrigation(null);
+    setShowIrrigationForm(false);
+  }
+
+  // Open irrigation form for editing
+  function openEditIrrigationForm(record) {
+    setIrrigationForm({
+      farm_id: String(record.farm_id),
+      crop_id: String(record.crop_id),
+      irrigation_method: record.irrigation_method,
+      water_quantity_litres: String(record.water_quantity_litres),
+      irrigation_date: record.irrigation_date,
+      duration_minutes: record.duration_minutes
+        ? String(record.duration_minutes)
+        : "",
+      status: record.status || "Scheduled",
+      notes: record.notes || ""
+    });
+
+    setEditingIrrigation(record);
+    setShowIrrigationForm(true);
+    setIrrigationMessage("");
+    setIrrigationError("");
+  }
+
+  // Save or update an irrigation record
+  async function handleIrrigationSubmit(event) {
+    event.preventDefault();
+    setIrrigationMessage("");
+    setIrrigationError("");
+
+    const payload = {
+      ...irrigationForm,
+      farm_id: Number(irrigationForm.farm_id),
+      crop_id: Number(irrigationForm.crop_id),
+      water_quantity_litres: Number(
+        irrigationForm.water_quantity_litres
+      ),
+      duration_minutes: irrigationForm.duration_minutes
+        ? Number(irrigationForm.duration_minutes)
+        : null
+    };
+
+    const isEditing = Boolean(editingIrrigation);
+
+    try {
+      const response = await fetch(
+        isEditing
+          ? `/api/irrigation/${editingIrrigation.id}`
+          : "/api/irrigation",
+        {
+          method: isEditing ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to save irrigation record");
+      }
+
+      setIrrigationMessage(
+        isEditing
+          ? "Irrigation record updated successfully!"
+          : "Irrigation record added successfully!"
+      );
+
+      resetIrrigationForm();
+      await loadIrrigation();
+    } catch (err) {
+      setIrrigationError(err.message || "Something went wrong");
+    }
+  }
+
+  // Delete an irrigation record
+  async function deleteIrrigation(id) {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this irrigation record?"
+    );
+
+    if (!confirmed) return;
+
+    setIrrigationMessage("");
+    setIrrigationError("");
+
+    try {
+      const response = await fetch(`/api/irrigation/${id}`, {
+        method: "DELETE"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to delete irrigation record");
+      }
+
+      setIrrigationMessage("Irrigation record deleted successfully!");
+      await loadIrrigation();
+    } catch (err) {
+      setIrrigationError(err.message || "Could not delete irrigation record");
+    }
+  } 
+
+  
 useEffect(() => {
   if (activeMenu === "My Farms") {
     loadFarms();
@@ -226,6 +368,12 @@ useEffect(() => {
   if (activeMenu === "Crop Management") {
     loadFarms();
     loadCrops();
+  }
+
+  if (activeMenu === "Irrigation") {
+    loadFarms();
+    loadCrops();
+    loadIrrigation();
   }
 }, [activeMenu]);
 
@@ -928,7 +1076,353 @@ useEffect(() => {
           </section>
         )}
 
-        {!["Dashboard", "My Farms", "Crop Management"].includes(activeMenu) && (
+        
+        {activeMenu === "Irrigation" && (
+          <section className="farms-page">
+            <div className="farms-heading">
+              <div>
+                <h2>Irrigation Management 💧</h2>
+                <p>Plan, monitor and manage water usage across your farms.</p>
+              </div>
+
+              <button
+                className="primary-button"
+                onClick={() => {
+                  setIrrigationForm({
+                    farm_id: farms[0] ? String(farms[0].id) : "",
+                    crop_id: "",
+                    irrigation_method: "Drip",
+                    water_quantity_litres: "",
+                    irrigation_date: "",
+                    duration_minutes: "",
+                    status: "Scheduled",
+                    notes: ""
+                  });
+                  setEditingIrrigation(null);
+                  setShowIrrigationForm(true);
+                  setIrrigationMessage("");
+                  setIrrigationError("");
+                }}
+              >
+                + Add Irrigation
+              </button>
+            </div>
+
+            <div className="farm-summary">
+              <div className="farm-summary-card">
+                <span>💧</span>
+                <div>
+                  <small>Total Irrigation Records</small>
+                  <h3>{irrigationRecords.length}</h3>
+                </div>
+              </div>
+
+              <div className="farm-summary-card">
+                <span>🚿</span>
+                <div>
+                  <small>Total Water Used</small>
+                  <h3>
+                    {irrigationRecords
+                      .reduce(
+                        (total, record) =>
+                          total + Number(record.water_quantity_litres || 0),
+                        0
+                      )
+                      .toLocaleString()} L
+                  </h3>
+                </div>
+              </div>
+            </div>
+
+            {irrigationMessage && (
+              <div className="success-message">{irrigationMessage}</div>
+            )}
+
+            {irrigationError && (
+              <div className="error-message">{irrigationError}</div>
+            )}
+
+            {showIrrigationForm && (
+              <div className="panel farm-form-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h3>
+                      {editingIrrigation
+                        ? "Edit Irrigation Record"
+                        : "Add Irrigation Record"}
+                    </h3>
+                    <p>Enter the irrigation details below.</p>
+                  </div>
+
+                  <button
+                    className="close-button"
+                    type="button"
+                    onClick={resetIrrigationForm}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <form onSubmit={handleIrrigationSubmit}>
+                  <div className="farm-form-grid">
+                    <label>
+                      Select Farm *
+                      <select
+                        value={irrigationForm.farm_id}
+                        onChange={(e) =>
+                          setIrrigationForm({
+                            ...irrigationForm,
+                            farm_id: e.target.value,
+                            crop_id: ""
+                          })
+                        }
+                        required
+                      >
+                        <option value="">Choose a farm</option>
+                        {farms.map((farm) => (
+                          <option key={farm.id} value={farm.id}>
+                            {farm.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label>
+                      Select Crop *
+                      <select
+                        value={irrigationForm.crop_id}
+                        onChange={(e) =>
+                          setIrrigationForm({
+                            ...irrigationForm,
+                            crop_id: e.target.value
+                          })
+                        }
+                        required
+                      >
+                        <option value="">Choose a crop</option>
+                        {crops
+                          .filter(
+                            (crop) =>
+                              String(crop.farm_id) === irrigationForm.farm_id
+                          )
+                          .map((crop) => (
+                            <option key={crop.id} value={crop.id}>
+                              {crop.crop_name}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+
+                    <label>
+                      Irrigation Method *
+                      <select
+                        value={irrigationForm.irrigation_method}
+                        onChange={(e) =>
+                          setIrrigationForm({
+                            ...irrigationForm,
+                            irrigation_method: e.target.value
+                          })
+                        }
+                        required
+                      >
+                        <option value="Drip">Drip Irrigation</option>
+                        <option value="Sprinkler">Sprinkler</option>
+                        <option value="Flood">Flood Irrigation</option>
+                      </select>
+                    </label>
+
+                    <label>
+                      Water Quantity (Litres) *
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        value={irrigationForm.water_quantity_litres}
+                        onChange={(e) =>
+                          setIrrigationForm({
+                            ...irrigationForm,
+                            water_quantity_litres: e.target.value
+                          })
+                        }
+                        placeholder="Enter water quantity"
+                        required
+                      />
+                    </label>
+
+                    <label>
+                      Irrigation Date *
+                      <input
+                        type="date"
+                        value={irrigationForm.irrigation_date}
+                        onChange={(e) =>
+                          setIrrigationForm({
+                            ...irrigationForm,
+                            irrigation_date: e.target.value
+                          })
+                        }
+                        required
+                      />
+                    </label>
+
+                    <label>
+                      Duration (Minutes)
+                      <input
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={irrigationForm.duration_minutes}
+                        onChange={(e) =>
+                          setIrrigationForm({
+                            ...irrigationForm,
+                            duration_minutes: e.target.value
+                          })
+                        }
+                        placeholder="Optional duration"
+                      />
+                    </label>
+
+                    <label>
+                      Irrigation Status
+                      <select
+                        value={irrigationForm.status}
+                        onChange={(e) =>
+                          setIrrigationForm({
+                            ...irrigationForm,
+                            status: e.target.value
+                          })
+                        }
+                      >
+                        <option value="Scheduled">Scheduled</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Cancelled">Cancelled</option>
+                      </select>
+                    </label>
+
+                    <label>
+                      Additional Notes
+                      <input
+                        type="text"
+                        value={irrigationForm.notes}
+                        onChange={(e) =>
+                          setIrrigationForm({
+                            ...irrigationForm,
+                            notes: e.target.value
+                          })
+                        }
+                        placeholder="Optional notes"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="form-actions">
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      onClick={resetIrrigationForm}
+                    >
+                      Cancel
+                    </button>
+
+                    <button className="primary-button" type="submit">
+                      {editingIrrigation ? "Save Changes" : "Add Record"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            <div className="panel farms-table-panel">
+              <div className="panel-heading">
+                <div>
+                  <h3>Irrigation Records</h3>
+                  <p>Records retrieved from your database.</p>
+                </div>
+
+                <button
+                  className="text-button"
+                  type="button"
+                  onClick={loadIrrigation}
+                >
+                  ↻ Refresh
+                </button>
+              </div>
+
+              {irrigationLoading ? (
+                <p className="farm-status">Loading irrigation records...</p>
+              ) : irrigationRecords.length === 0 ? (
+                <div className="empty-farms">
+                  <span>💧</span>
+                  <h3>No irrigation records yet</h3>
+                  <p>Click Add Irrigation to create your first record.</p>
+                </div>
+              ) : (
+                <div className="table-scroll">
+                  <table className="farms-table">
+                    <thead>
+                      <tr>
+                        <th>Farm</th>
+                        <th>Crop</th>
+                        <th>Method</th>
+                        <th>Water Used</th>
+                        <th>Date</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {irrigationRecords.map((record) => (
+                        <tr key={record.id}>
+                          <td>{record.farm_name}</td>
+                          <td>{record.crop_name}</td>
+                          <td>{record.irrigation_method}</td>
+                          <td>
+                            {Number(
+                              record.water_quantity_litres
+                            ).toLocaleString()} L
+                          </td>
+                          <td>{record.irrigation_date}</td>
+                          <td>
+                            {record.duration_minutes
+                              ? `${record.duration_minutes} min`
+                              : "—"}
+                          </td>
+                          <td>{record.status}</td>
+                          <td>
+                            <div className="table-actions">
+                              <button
+                                className="edit-button"
+                                type="button"
+                                onClick={() =>
+                                  openEditIrrigationForm(record)
+                                }
+                              >
+                                Edit
+                              </button>
+
+                              <button
+                                className="delete-button"
+                                type="button"
+                                onClick={() =>
+                                  deleteIrrigation(record.id)
+                                }
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {!["Dashboard", "My Farms", "Crop Management", "Irrigation"].includes(activeMenu) && (
           <section className="panel placeholder-panel">
             <div className="placeholder-icon">🌱</div>
             <h2>{activeMenu}</h2>
