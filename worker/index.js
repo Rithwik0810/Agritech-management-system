@@ -335,6 +335,243 @@ export default {
     }
 
     
+    // ==================================
+    // IRRIGATION MANAGEMENT API
+    // ==================================
+
+    // List all irrigation records
+    if (path === "/api/irrigation" && method === "GET") {
+      const result = await env.DB.prepare(`
+        SELECT irrigation.*,
+               farms.name AS farm_name,
+               crops.crop_name AS crop_name
+        FROM irrigation
+        JOIN farms ON irrigation.farm_id = farms.id
+        JOIN crops ON irrigation.crop_id = crops.id
+        ORDER BY irrigation.id DESC
+      `).all();
+
+      return json({
+        success: true,
+        irrigation: result.results
+      });
+    }
+
+    // Create an irrigation record
+    if (path === "/api/irrigation" && method === "POST") {
+      let body;
+
+      try {
+        body = await request.json();
+      } catch {
+        return json({ success: false, message: "Invalid JSON" }, 400);
+      }
+
+      const {
+        farm_id,
+        crop_id,
+        irrigation_method,
+        water_quantity_litres,
+        irrigation_date,
+        duration_minutes,
+        status,
+        notes
+      } = body;
+
+      if (
+        !Number.isInteger(Number(farm_id)) ||
+        Number(farm_id) <= 0 ||
+        !Number.isInteger(Number(crop_id)) ||
+        Number(crop_id) <= 0 ||
+        typeof irrigation_method !== "string" ||
+        !irrigation_method.trim() ||
+        !Number.isFinite(Number(water_quantity_litres)) ||
+        Number(water_quantity_litres) <= 0 ||
+        typeof irrigation_date !== "string" ||
+        !irrigation_date.trim() ||
+        (duration_minutes !== "" &&
+          duration_minutes != null &&
+          (!Number.isFinite(Number(duration_minutes)) ||
+           Number(duration_minutes) <= 0))
+      ) {
+        return json({
+          success: false,
+          message: "Please provide valid farm, crop, method, water quantity and date"
+        }, 400);
+      }
+
+      const crop = await env.DB.prepare(
+        "SELECT id FROM crops WHERE id = ? AND farm_id = ?"
+      ).bind(Number(crop_id), Number(farm_id)).first();
+
+      if (!crop) {
+        return json({
+          success: false,
+          message: "Selected crop does not belong to the selected farm"
+        }, 400);
+      }
+
+      const result = await env.DB.prepare(`
+        INSERT INTO irrigation (
+          farm_id, crop_id, irrigation_method,
+          water_quantity_litres, irrigation_date,
+          duration_minutes, status, notes
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        Number(farm_id),
+        Number(crop_id),
+        irrigation_method.trim(),
+        Number(water_quantity_litres),
+        irrigation_date,
+        duration_minutes ? Number(duration_minutes) : null,
+        status || "Scheduled",
+        notes || null
+      ).run();
+
+      return json({
+        success: true,
+        message: "Irrigation record created successfully",
+        id: result.meta.last_row_id
+      }, 201);
+    }
+
+    // Find, update or delete an irrigation record
+    const irrigationMatch = path.match(/^\/api\/irrigation\/(\d+)$/);
+
+    if (irrigationMatch) {
+      const id = Number(irrigationMatch[1]);
+
+      if (method === "GET") {
+        const record = await env.DB.prepare(`
+          SELECT irrigation.*,
+                 farms.name AS farm_name,
+                 crops.crop_name AS crop_name
+          FROM irrigation
+          JOIN farms ON irrigation.farm_id = farms.id
+          JOIN crops ON irrigation.crop_id = crops.id
+          WHERE irrigation.id = ?
+        `).bind(id).first();
+
+        if (!record) {
+          return json({
+            success: false,
+            message: "Irrigation record not found"
+          }, 404);
+        }
+
+        return json({ success: true, record });
+      }
+
+      if (method === "PUT") {
+        let body;
+
+        try {
+          body = await request.json();
+        } catch {
+          return json({ success: false, message: "Invalid JSON" }, 400);
+        }
+
+        const {
+          farm_id,
+          crop_id,
+          irrigation_method,
+          water_quantity_litres,
+          irrigation_date,
+          duration_minutes,
+          status,
+          notes
+        } = body;
+
+        if (
+          !Number.isInteger(Number(farm_id)) ||
+          Number(farm_id) <= 0 ||
+          !Number.isInteger(Number(crop_id)) ||
+          Number(crop_id) <= 0 ||
+          typeof irrigation_method !== "string" ||
+          !irrigation_method.trim() ||
+          !Number.isFinite(Number(water_quantity_litres)) ||
+          Number(water_quantity_litres) <= 0 ||
+          typeof irrigation_date !== "string" ||
+          !irrigation_date.trim() ||
+          (duration_minutes !== "" &&
+            duration_minutes != null &&
+            (!Number.isFinite(Number(duration_minutes)) ||
+             Number(duration_minutes) <= 0))
+        ) {
+          return json({
+            success: false,
+            message: "Please provide valid irrigation details"
+          }, 400);
+        }
+
+        const crop = await env.DB.prepare(
+          "SELECT id FROM crops WHERE id = ? AND farm_id = ?"
+        ).bind(Number(crop_id), Number(farm_id)).first();
+
+        if (!crop) {
+          return json({
+            success: false,
+            message: "Selected crop does not belong to the selected farm"
+          }, 400);
+        }
+
+        const result = await env.DB.prepare(`
+          UPDATE irrigation
+          SET farm_id = ?,
+              crop_id = ?,
+              irrigation_method = ?,
+              water_quantity_litres = ?,
+              irrigation_date = ?,
+              duration_minutes = ?,
+              status = ?,
+              notes = ?
+          WHERE id = ?
+        `).bind(
+          Number(farm_id),
+          Number(crop_id),
+          irrigation_method.trim(),
+          Number(water_quantity_litres),
+          irrigation_date,
+          duration_minutes ? Number(duration_minutes) : null,
+          status || "Scheduled",
+          notes || null,
+          id
+        ).run();
+
+        if (result.meta.changes === 0) {
+          return json({
+            success: false,
+            message: "Irrigation record not found"
+          }, 404);
+        }
+
+        return json({
+          success: true,
+          message: "Irrigation record updated successfully"
+        });
+      }
+
+      if (method === "DELETE") {
+        const result = await env.DB.prepare(
+          "DELETE FROM irrigation WHERE id = ?"
+        ).bind(id).run();
+
+        if (result.meta.changes === 0) {
+          return json({
+            success: false,
+            message: "Irrigation record not found"
+          }, 404);
+        }
+
+        return json({
+          success: true,
+          message: "Irrigation record deleted successfully"
+        });
+      }
+    }
+
+    
     // Unknown API routes
     if (path.startsWith("/api/")) {
       return json({
