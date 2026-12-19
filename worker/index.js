@@ -779,7 +779,201 @@ export default {
       }
     }
 
+
     
+    // Finance Management API
+
+    if (path === "/api/finance" && method === "GET") {
+      const result = await env.DB.prepare(`
+        SELECT finance.*, farms.name AS farm_name
+        FROM finance
+        JOIN farms ON finance.farm_id = farms.id
+        ORDER BY finance.transaction_date DESC, finance.id DESC
+      `).all();
+
+      return json({
+        success: true,
+        transactions: result.results
+      });
+    }
+
+    if (path === "/api/finance" && method === "POST") {
+      let body;
+
+      try {
+        body = await request.json();
+      } catch {
+        return json({ success: false, message: "Invalid JSON" }, 400);
+      }
+
+      const {
+        farm_id, transaction_type, category,
+        amount, transaction_date, payment_method, description
+      } = body;
+
+      if (
+        !Number.isInteger(Number(farm_id)) ||
+        Number(farm_id) <= 0 ||
+        !["Income", "Expense"].includes(transaction_type) ||
+        typeof category !== "string" || !category.trim() ||
+        !Number.isFinite(Number(amount)) || Number(amount) <= 0 ||
+        typeof transaction_date !== "string" || !transaction_date.trim()
+      ) {
+        return json({
+          success: false,
+          message: "Please provide valid transaction details"
+        }, 400);
+      }
+
+      const farm = await env.DB.prepare(
+        "SELECT id FROM farms WHERE id = ?"
+      ).bind(Number(farm_id)).first();
+
+      if (!farm) {
+        return json({
+          success: false,
+          message: "Selected farm does not exist"
+        }, 400);
+      }
+
+      const result = await env.DB.prepare(`
+        INSERT INTO finance (
+          farm_id, transaction_type, category,
+          amount, transaction_date, payment_method, description
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        Number(farm_id),
+        transaction_type,
+        category.trim(),
+        Number(amount),
+        transaction_date,
+        payment_method || null,
+        description || null
+      ).run();
+
+      return json({
+        success: true,
+        message: "Finance transaction created successfully",
+        id: result.meta.last_row_id
+      }, 201);
+    }
+
+    // Find, update or delete a finance transaction
+    const financeMatch = path.match(/^\/api\/finance\/(\d+)$/);
+
+    if (financeMatch) {
+      const id = Number(financeMatch[1]);
+
+      if (method === "GET") {
+        const transaction = await env.DB.prepare(`
+          SELECT finance.*, farms.name AS farm_name
+          FROM finance
+          JOIN farms ON finance.farm_id = farms.id
+          WHERE finance.id = ?
+        `).bind(id).first();
+
+        if (!transaction) {
+          return json({
+            success: false,
+            message: "Transaction not found"
+          }, 404);
+        }
+
+        return json({
+          success: true,
+          transaction
+        });
+      }
+
+      if (method === "PUT") {
+        let body;
+
+        try {
+          body = await request.json();
+        } catch {
+          return json({ success: false, message: "Invalid JSON" }, 400);
+        }
+
+        const {
+          farm_id, transaction_type, category,
+          amount, transaction_date, payment_method, description
+        } = body;
+
+        if (
+          !Number.isInteger(Number(farm_id)) ||
+          Number(farm_id) <= 0 ||
+          !["Income", "Expense"].includes(transaction_type) ||
+          typeof category !== "string" || !category.trim() ||
+          !Number.isFinite(Number(amount)) || Number(amount) <= 0 ||
+          typeof transaction_date !== "string" || !transaction_date.trim()
+        ) {
+          return json({
+            success: false,
+            message: "Please provide valid transaction details"
+          }, 400);
+        }
+
+        const farm = await env.DB.prepare(
+          "SELECT id FROM farms WHERE id = ?"
+        ).bind(Number(farm_id)).first();
+
+        if (!farm) {
+          return json({
+            success: false,
+            message: "Selected farm does not exist"
+          }, 400);
+        }
+
+        const result = await env.DB.prepare(`
+          UPDATE finance
+          SET farm_id = ?, transaction_type = ?, category = ?,
+              amount = ?, transaction_date = ?,
+              payment_method = ?, description = ?
+          WHERE id = ?
+        `).bind(
+          Number(farm_id),
+          transaction_type,
+          category.trim(),
+          Number(amount),
+          transaction_date,
+          payment_method || null,
+          description || null,
+          id
+        ).run();
+
+        if (result.meta.changes === 0) {
+          return json({
+            success: false,
+            message: "Transaction not found"
+          }, 404);
+        }
+
+        return json({
+          success: true,
+          message: "Finance transaction updated successfully"
+        });
+      }
+
+      if (method === "DELETE") {
+        const result = await env.DB.prepare(
+          "DELETE FROM finance WHERE id = ?"
+        ).bind(id).run();
+
+        if (result.meta.changes === 0) {
+          return json({
+            success: false,
+            message: "Transaction not found"
+          }, 404);
+        }
+
+        return json({
+          success: true,
+          message: "Finance transaction deleted successfully"
+        });
+      }
+    }
+
     // Unknown API routes
     if (path.startsWith("/api/")) {
       return json({
