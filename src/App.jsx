@@ -2476,6 +2476,114 @@ useEffect(() => {
           </section>
         )}
 
+                {activeMenu === "Weather" && (
+          <section className="farms-page">
+            <div className="farms-heading">
+              <div>
+                <h2>Weather Dashboard 🌦️</h2>
+                <p>Live weather updates for Nizamabad, Telangana.</p>
+              </div>
+
+              <button className="primary-button" onClick={loadWeather}>
+                ↻ Refresh Weather
+              </button>
+            </div>
+
+            {weatherLoading && (
+              <p className="farm-status">Loading live weather...</p>
+            )}
+
+            {weatherError && (
+              <div className="error-message">{weatherError}</div>
+            )}
+
+            {weatherData && !weatherLoading && (
+              <>
+                <div className="farm-summary">
+                  <div className="farm-summary-card">
+                    <span>🌡️</span>
+                    <div>
+                      <small>Temperature</small>
+                      <h3>{weatherData.current.temperature_2m}°C</h3>
+                    </div>
+                  </div>
+
+                  <div className="farm-summary-card">
+                    <span>💧</span>
+                    <div>
+                      <small>Humidity</small>
+                      <h3>{weatherData.current.relative_humidity_2m}%</h3>
+                    </div>
+                  </div>
+
+                  <div className="farm-summary-card">
+                    <span>🌡️</span>
+                    <div>
+                      <small>Feels Like</small>
+                      <h3>{weatherData.current.apparent_temperature}°C</h3>
+                    </div>
+                  </div>
+
+                  <div className="farm-summary-card">
+                    <span>🌬️</span>
+                    <div>
+                      <small>Wind Speed</small>
+                      <h3>{weatherData.current.wind_speed_10m} km/h</h3>
+                    </div>
+                  </div>
+
+                  <div className="farm-summary-card">
+                    <span>🌧️</span>
+                    <div>
+                      <small>Rainfall</small>
+                      <h3>{weatherData.current.rain} mm</h3>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="panel farms-table-panel">
+                  <div className="panel-heading">
+                    <div>
+                      <h3>7-Day Weather Forecast</h3>
+                      <p>Daily temperature and rain probability</p>
+                    </div>
+                  </div>
+
+                  <div className="table-scroll">
+                    <table className="farms-table">
+                      <thead>
+                        <tr>
+                          <th>Date</th>
+                          <th>Maximum</th>
+                          <th>Minimum</th>
+                          <th>Rain Probability</th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {weatherData.daily.time.map((date, index) => (
+                          <tr key={date}>
+                            <td>{date}</td>
+                            <td>
+                              {weatherData.daily.temperature_2m_max[index]}°C
+                            </td>
+                            <td>
+                              {weatherData.daily.temperature_2m_min[index]}°C
+                            </td>
+                            <td>
+                              {weatherData.daily.precipitation_probability_max[index]}%
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+        
        {!["Dashboard", "My Farms", "Crop Management", "Irrigation", "Inventory", "Finance", "Weather"].includes(activeMenu) && (
           <section className="panel placeholder-panel">
             <div className="placeholder-icon">🌱</div>
