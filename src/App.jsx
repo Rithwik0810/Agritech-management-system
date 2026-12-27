@@ -951,15 +951,18 @@ if (activeMenu === "Dashboard") {
         </header>
 
        {activeMenu === "Dashboard" && (
- <Dashboard
-  stats={dashboardStats}
-  loading={dashboardLoading}
-  error={dashboardError}
-  crops={dashboardCrops}
-irrigationRecords={irrigationRecords}
-irrigationLoading={irrigationLoading}
-irrigationError={irrigationError}
-/> 
+  <Dashboard
+    stats={dashboardStats}
+    loading={dashboardLoading}
+    error={dashboardError}
+    crops={dashboardCrops}
+    irrigationRecords={irrigationRecords}
+    irrigationLoading={irrigationLoading}
+    irrigationError={irrigationError}
+    weatherData={weatherData}
+    weatherLoading={weatherLoading}
+    weatherError={weatherError}
+  />
 )} 
         {activeMenu === "My Farms" && (
           <section className="farms-page">
@@ -2682,8 +2685,11 @@ function Dashboard({
   crops,
   irrigationRecords,
   irrigationLoading,
-  irrigationError
-}) {  
+  irrigationError,
+  weatherData,
+  weatherLoading,
+  weatherError
+}) { 
   return (
     <>
       <section className="welcome-banner">
