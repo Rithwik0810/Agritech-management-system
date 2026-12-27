@@ -2762,26 +2762,58 @@ function Dashboard({ stats, loading, error, crops }) {
 </div>
 </div>
 
-<div className="panel weather-panel"> 
-          <div className="panel-heading">
-            <div>
-              <h3>Weather Today</h3>
-              <p>Farm weather overview</p>
-            </div>
-            <span>☀️</span>
-          </div>
+        
+<div className="panel weather-panel">
+  <div className="panel-heading">
+    <div>
+      <h3>Weather Today</h3>
+      <p>{weatherData?.location || "Farm weather overview"}</p>
+    </div>
+    <span>☀️</span>
+  </div>
 
-          <div className="weather-temperature">29°C</div>
-          <p className="weather-description">Partly Cloudy</p>
+  {weatherLoading ? (
+    <p>Loading weather...</p>
+  ) : weatherError ? (
+    <p className="error-message">{weatherError}</p>
+  ) : weatherData?.current ? (
+    <>
+      <div className="weather-temperature">
+        {weatherData.current.temperature_2m}°C
+      </div>
 
-          <div className="weather-details">
-            <div><span>💧 Humidity</span><strong>65%</strong></div>
-            <div><span>🌬 Wind</span><strong>12 km/h</strong></div>
-            <div><span>🌧 Rainfall</span><strong>10%</strong></div>
-          </div>
+      <p className="weather-description">
+        Current farm conditions
+      </p>
 
-          <small className="demo-note">Demonstration weather data</small>
+      <div className="weather-details">
+        <div>
+          <span>💧 Humidity</span>
+          <strong>
+            {weatherData.current.relative_humidity_2m}%
+          </strong>
         </div>
+
+        <div>
+          <span>🌬 Wind</span>
+          <strong>
+            {weatherData.current.wind_speed_10m} km/h
+          </strong>
+        </div>
+
+        <div>
+          <span>🌧 Rain chance</span>
+          <strong>
+            {weatherData.daily?.precipitation_probability_max?.[0] ?? "—"}%
+          </strong>
+        </div>
+      </div>
+    </>
+  ) : (
+    <p>Weather data is currently unavailable.</p>
+  )}
+</div>
+
       </section>
 
       <section className="panel activity-panel">
