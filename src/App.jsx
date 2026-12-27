@@ -2754,10 +2754,11 @@ function Dashboard({ stats, loading, error, crops }) {
     ))
   ) : (
     <p>No crops registered yet.</p>
-  )}
-</div> 
+   )}
+</div>
+</div>
 
-        <div className="panel weather-panel">
+<div className="panel weather-panel"> 
           <div className="panel-heading">
             <div>
               <h3>Weather Today</h3>
