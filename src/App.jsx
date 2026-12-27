@@ -16,6 +16,15 @@ const menuItems = [
 
 function App() {
   const [activeMenu, setActiveMenu] = useState("Dashboard");
+  const [dashboardStats, setDashboardStats] = useState({
+  total_farmland: 0,
+  active_crops: 0,
+  total_water: 0,
+  total_expenses: 0
+});
+
+const [dashboardLoading, setDashboardLoading] = useState(false);
+const [dashboardError, setDashboardError] = useState("");
   const [farms, setFarms] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -696,6 +705,35 @@ async function loadWeather() {
     }
   }
 
+// Load live dashboard statistics from the Cloudflare D1 API
+async function loadDashboardStats() {
+  setDashboardLoading(true);
+  setDashboardError("");
+
+  try {
+    const response = await fetch("/api/dashboard/stats");
+    const data = await response.json();
+
+    if (!response.ok || !data.success || !data.stats) {
+      throw new Error(
+        data.message || "Unable to load dashboard statistics"
+      );
+    }
+
+    setDashboardStats({
+      total_farmland: Number(data.stats.total_farmland || 0),
+      active_crops: Number(data.stats.active_crops || 0),
+      total_water: Number(data.stats.total_water || 0),
+      total_expenses: Number(data.stats.total_expenses || 0)
+    });
+  } catch (err) {
+    setDashboardError(
+      err.message || "Could not load dashboard statistics"
+    );
+  } finally {
+    setDashboardLoading(false);
+  }
+}
   
 useEffect(() => {
   if (activeMenu === "My Farms") {
@@ -722,6 +760,9 @@ useEffect(() => {
   } 
   if (activeMenu === "Weather") {
   loadWeather();
+} 
+if (activeMenu === "Dashboard") {
+  loadDashboardStats();
 } 
 }, [activeMenu]);
 
@@ -886,10 +927,13 @@ useEffect(() => {
           </div>
         </header>
 
-        {activeMenu === "Dashboard" && (
-          <Dashboard />
-        )}
-
+       {activeMenu === "Dashboard" && (
+  <Dashboard
+    stats={dashboardStats}
+    loading={dashboardLoading}
+    error={dashboardError}
+  />
+)} 
         {activeMenu === "My Farms" && (
           <section className="farms-page">
             <div className="farms-heading">
@@ -2604,7 +2648,7 @@ useEffect(() => {
         
 }
 
-function Dashboard() {
+function Dashboard({ stats, loading, error }) { 
   return (
     <>
       <section className="welcome-banner">
@@ -2619,16 +2663,55 @@ function Dashboard() {
         <div className="banner-illustration">🌾</div>
       </section>
 
-      <section className="stats-grid">
-        <StatCard icon="🌳" title="Total Farmland"
-          value="12.5 Acres" note="Sample dashboard data" />
-        <StatCard icon="🌾" title="Active Crops"
-          value="08" note="Sample dashboard data" />
-        <StatCard icon="💧" title="Water Usage"
-          value="2,450 L" note="Sample dashboard data" />
-        <StatCard icon="💰" title="Total Expenses"
-          value="₹24,500" note="Sample dashboard data" />
-      </section>
+      {error && <div className="error-message">{error}</div>}
+
+<section className="stats-grid">
+
+  <StatCard
+    icon="🌳"
+    title="Total Farmland"
+    value={
+      loading
+        ? "Loading..."
+        : `${stats.total_farmland.toLocaleString()} Acres`
+    }
+    note="From registered farms"
+  />
+
+  <StatCard
+    icon="🌾"
+    title="Active Crops"
+    value={
+      loading
+        ? "Loading..."
+        : stats.active_crops.toLocaleString()
+    }
+    note="Crops currently growing"
+  />
+
+  <StatCard
+    icon="💧"
+    title="Water Usage"
+    value={
+      loading
+        ? "Loading..."
+        : `${stats.total_water.toLocaleString()} L`
+    }
+    note="Recorded irrigation total"
+  />
+
+  <StatCard
+    icon="💰"
+    title="Total Expenses"
+    value={
+      loading
+        ? "Loading..."
+        : `₹${stats.total_expenses.toLocaleString("en-IN")}`
+    }
+    note="Recorded expense transactions"
+  />
+
+</section>
 
       <section className="dashboard-grid">
         <div className="panel crop-panel">
