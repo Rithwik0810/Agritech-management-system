@@ -1,6 +1,45 @@
+/* ==================================
+   AGRITECH — DARK NATURE THEME
+================================== */
+
+:root {
+  font-family: Inter, Arial, sans-serif;
+  color: #e5eee5;
+  background: #101a15;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  --bg-main: #101a15;
+  --bg-sidebar: #14231a;
+  --bg-card: #1b2b21;
+  --bg-input: #15241b;
+  --green: #8fbd70;
+  --green-bright: #a9d783;
+  --green-dark: #355c3c;
+  --text-main: #e5eee5;
+  --text-muted: #a0b09f;
+  --border: #304537;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-main);
+  color: var(--text-main);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
 
 /* ==================================
-   MY FARMS MANAGEMENT
+   PAGE LAYOUT
 ================================== */
 
 .farms-page {
@@ -17,38 +56,49 @@
 }
 
 .farms-heading h2 {
-  color: #285f38;
-  font-size: 23px;
+  color: var(--green-bright);
+  font-size: 24px;
   margin-bottom: 6px;
 }
 
 .farms-heading p {
-  color: #879489;
-  font-size: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
 }
 
+/* ==================================
+   BUTTONS
+================================== */
+
 .primary-button {
-  background: #32834a;
+  background: #527d43;
   color: white;
   padding: 12px 18px;
-  border-radius: 8px;
+  border-radius: 9px;
   font-size: 12px;
   font-weight: 700;
+  border: 1px solid #729d5e;
+  cursor: pointer;
   transition: 0.2s;
 }
 
 .primary-button:hover {
-  background: #246b39;
+  background: #699b50;
 }
 
-.secondary-button {
-  background: #edf2ec;
-  color: #526454;
+.secondary-button,
+.close-button {
+  background: #293d2f;
+  color: #d4e5d1;
   padding: 12px 18px;
   border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
+  border: 1px solid var(--border);
+  cursor: pointer;
 }
+
+/* ==================================
+   SUMMARY CARDS
+================================== */
 
 .farm-summary {
   display: grid;
@@ -57,35 +107,40 @@
 }
 
 .farm-summary-card {
-  background: white;
-  border: 1px solid #e9eee7;
-  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
   padding: 20px;
   display: flex;
   align-items: center;
   gap: 16px;
+  box-shadow: 0 5px 18px #00000020;
 }
 
 .farm-summary-card > span {
   width: 45px;
   height: 45px;
-  border-radius: 10px;
-  background: #eaf5eb;
+  border-radius: 12px;
+  background: #304b35;
   display: grid;
   place-items: center;
   font-size: 23px;
 }
 
 .farm-summary-card small {
-  color: #879489;
+  color: var(--text-muted);
   font-size: 11px;
 }
 
 .farm-summary-card h3 {
-  color: #285f38;
+  color: var(--green-bright);
   font-size: 22px;
   margin-top: 5px;
 }
+
+/* ==================================
+   PANELS AND FORMS
+================================== */
 
 .farm-form-panel,
 .farms-table-panel {
@@ -102,28 +157,29 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  color: #526454;
+  color: #c8d8c7;
   font-size: 12px;
   font-weight: 600;
 }
 
 .farm-form-grid input,
-.farm-form-grid select {
+.farm-form-grid select,
+.farm-form-grid textarea {
   width: 100%;
   padding: 12px;
-  border: 1px solid #dfe7dd;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fbfdfb;
-  color: #344e38;
-  font-family: inherit;
-  font-size: 12px;
+  background: var(--bg-input);
+  color: var(--text-main);
+  font-size: 13px;
   outline: none;
 }
 
 .farm-form-grid input:focus,
-.farm-form-grid select:focus {
-  border-color: #56a76b;
-  box-shadow: 0 0 0 3px #56a76b20;
+.farm-form-grid select:focus,
+.farm-form-grid textarea:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px #8fbd7020;
 }
 
 .form-actions {
@@ -133,13 +189,9 @@
   margin-top: 24px;
 }
 
-.close-button {
-  background: #f1f5ef;
-  color: #526454;
-  width: 32px;
-  height: 32px;
-  border-radius: 7px;
-}
+/* ==================================
+   TABLES
+================================== */
 
 .table-scroll {
   width: 100%;
@@ -153,25 +205,26 @@
 }
 
 .farms-table th {
-  color: #849187;
+  color: var(--green);
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   padding: 14px 12px;
-  background: #f7faf6;
+  background: #22372a;
   white-space: nowrap;
 }
 
 .farms-table td {
-  color: #59685c;
+  color: #c4d1c3;
   font-size: 12px;
   padding: 16px 12px;
-  border-bottom: 1px solid #edf1eb;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
 }
 
 .farms-table td strong {
-  color: #315d3b;
+  color: var(--green-bright);
 }
 
 .table-actions {
@@ -185,17 +238,22 @@
   border-radius: 6px;
   font-size: 10px;
   font-weight: 700;
+  cursor: pointer;
 }
 
 .edit-button {
-  background: #eaf3ed;
-  color: #32834a;
+  background: #304c35;
+  color: #b7dda0;
 }
 
 .delete-button {
-  background: #fff0ed;
-  color: #c35b4d;
+  background: #4a302c;
+  color: #ffb5a8;
 }
+
+/* ==================================
+   EMPTY STATES AND MESSAGES
+================================== */
 
 .empty-farms {
   text-align: center;
@@ -208,13 +266,13 @@
 
 .empty-farms h3 {
   margin: 12px 0 7px;
-  color: #315d3b;
+  color: var(--green-bright);
   font-size: 16px;
 }
 
 .empty-farms p,
 .farm-status {
-  color: #879489;
+  color: var(--text-muted);
   font-size: 12px;
 }
 
@@ -230,16 +288,38 @@
 }
 
 .success-message {
-  background: #eaf5eb;
-  color: #287b43;
+  background: #203d2a;
+  color: #a8d99c;
 }
 
 .error-message {
-  background: #fff0ed;
-  color: #b64b40;
+  background: #482c29;
+  color: #ffb5a8;
 }
 
-/* Responsive farm page */
+/* ==================================
+   CROP MANAGEMENT
+================================== */
+
+.crop-status-badge {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #304b35;
+  color: #b7dda0;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.crop-management-note {
+  color: var(--text-muted);
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+/* ==================================
+   RESPONSIVE DESIGN
+================================== */
 
 @media (max-width: 700px) {
   .farms-heading {
@@ -259,38 +339,5 @@
   .farm-form-panel,
   .farms-table-panel {
     padding: 16px;
-  }
-}
-
-
-/* ==================================
-   CROP MANAGEMENT
-================================== */
-
-.crop-status-badge {
-  display: inline-block;
-  padding: 6px 10px;
-  border-radius: 20px;
-  background: #eaf5eb;
-  color: #287b43;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.crop-management-note {
-  color: #879489;
-  font-size: 11px;
-  margin-top: 5px;
-}
-
-.farms-table td {
-  vertical-align: middle;
-}
-
-/* Crop table responsiveness */
-
-@media (max-width: 700px) {
-  .farms-table {
-    min-width: 850px;
   }
 }
