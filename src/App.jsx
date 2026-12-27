@@ -22,6 +22,7 @@ function App() {
   total_water: 0,
   total_expenses: 0
 });
+  const [dashboardCrops, setDashboardCrops] = useState([]);
 
 const [dashboardLoading, setDashboardLoading] = useState(false);
 const [dashboardError, setDashboardError] = useState("");
@@ -718,7 +719,23 @@ async function loadDashboardStats() {
       throw new Error(
         data.message || "Unable to load dashboard statistics"
       );
+    } 
+    
+    // Load live crop records for the dashboard
+async function loadDashboardCrops() {
+  try {
+    const response = await fetch("/api/crops");
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to load crops");
     }
+
+    setDashboardCrops(data.crops || []);
+  } catch (err) {
+    console.error("Dashboard crops error:", err);
+  }
+} 
 
     setDashboardStats({
       total_farmland: Number(data.stats.total_farmland || 0),
@@ -763,6 +780,7 @@ useEffect(() => {
 } 
 if (activeMenu === "Dashboard") {
   loadDashboardStats();
+  loadDashboardCrops();
 } 
 }, [activeMenu]);
 
@@ -928,11 +946,12 @@ if (activeMenu === "Dashboard") {
         </header>
 
        {activeMenu === "Dashboard" && (
-  <Dashboard
-    stats={dashboardStats}
-    loading={dashboardLoading}
-    error={dashboardError}
-  />
+ <Dashboard
+  stats={dashboardStats}
+  loading={dashboardLoading}
+  error={dashboardError}
+  crops={dashboardCrops}
+/> 
 )} 
         {activeMenu === "My Farms" && (
           <section className="farms-page">
@@ -2648,7 +2667,7 @@ if (activeMenu === "Dashboard") {
         
 }
 
-function Dashboard({ stats, loading, error }) { 
+function Dashboard({ stats, loading, error, crops }) { 
   return (
     <>
       <section className="welcome-banner">
@@ -2723,12 +2742,20 @@ function Dashboard({ stats, loading, error }) {
           </div>
 
           <div className="crop-list">
-            <Crop name="Rice" area="5 Acres" status="Growing" progress="72%" />
-            <Crop name="Cotton" area="3 Acres" status="Growing" progress="55%" />
-            <Crop name="Maize" area="2.5 Acres" status="Healthy" progress="85%" />
-            <Crop name="Turmeric" area="2 Acres" status="Growing" progress="40%" />
-          </div>
-        </div>
+  {crops && crops.length > 0 ? (
+    crops.map((crop) => (
+      <Crop
+        key={crop.id}
+        name={crop.crop_name}
+        area={`${Number(crop.area_acres || 0).toLocaleString()} Acres`}
+        status={crop.status || "Unknown"}
+        progress="—"
+      />
+    ))
+  ) : (
+    <p>No crops registered yet.</p>
+  )}
+</div> 
 
         <div className="panel weather-panel">
           <div className="panel-heading">
@@ -2794,21 +2821,35 @@ function StatCard({ icon, title, value, note }) {
 }
 
 function Crop({ name, area, status, progress }) {
+  const hasProgress =
+    typeof progress === "string" && progress.endsWith("%");
+
   return (
     <div className="crop-row">
       <div className="crop-information">
         <strong>{name}</strong>
         <small>{area}</small>
       </div>
+
       <div className="crop-progress">
-        <div className="progress-track">
-          <div className="progress-fill" style={{ width: progress }} />
-        </div>
-        <small>{progress}</small>
+        {hasProgress ? (
+          <>
+            <div className="progress-track">
+              <div
+                className="progress-fill"
+                style={{ width: progress }}
+              />
+            </div>
+            <small>{progress}</small>
+          </>
+        ) : (
+          <small>Progress not available</small>
+        )}
       </div>
+
       <span className="crop-status">{status}</span>
     </div>
   );
 }
 
-export default App;
+export default App; 
