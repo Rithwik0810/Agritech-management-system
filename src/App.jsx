@@ -708,6 +708,20 @@ async function loadWeather() {
 
 // Load live dashboard statistics from the Cloudflare D1 API
 async function loadDashboardStats() {
+  async function loadDashboardCrops() {
+  try {
+    const response = await fetch("/api/crops");
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to load crops");
+    }
+
+    setDashboardCrops(data.crops || []);
+  } catch (err) {
+    console.error("Dashboard crops error:", err);
+  }
+} 
   setDashboardLoading(true);
   setDashboardError("");
 
