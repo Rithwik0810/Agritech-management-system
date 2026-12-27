@@ -1006,6 +1006,48 @@ if (path === "/api/weather" && method === "GET") {
     );
   }
 }
+
+    
+// ==================================
+// DASHBOARD STATISTICS API
+// ==================================
+
+if (path === "/api/dashboard/stats" && method === "GET") {
+  const [farms, crops, irrigation, finance] = await Promise.all([
+    env.DB.prepare(`
+      SELECT COALESCE(SUM(area_acres), 0) AS total_farmland
+      FROM farms
+    `).first(),
+
+    env.DB.prepare(`
+      SELECT COUNT(*) AS active_crops
+      FROM crops
+      WHERE LOWER(status) = 'growing'
+    `).first(),
+
+    env.DB.prepare(`
+      SELECT COALESCE(SUM(water_quantity_litres), 0) AS total_water
+      FROM irrigation
+    `).first(),
+
+    env.DB.prepare(`
+      SELECT COALESCE(SUM(amount), 0) AS total_expenses
+      FROM finance
+      WHERE transaction_type = 'Expense'
+    `).first()
+  ]);
+
+  return json({
+    success: true,
+    stats: {
+      total_farmland: Number(farms.total_farmland),
+      active_crops: Number(crops.active_crops),
+      total_water: Number(irrigation.total_water),
+      total_expenses: Number(finance.total_expenses)
+    }
+  });
+}
+
     
     // Unknown API routes
     if (path.startsWith("/api/")) {
