@@ -956,6 +956,9 @@ if (activeMenu === "Dashboard") {
   loading={dashboardLoading}
   error={dashboardError}
   crops={dashboardCrops}
+irrigationRecords={irrigationRecords}
+irrigationLoading={irrigationLoading}
+irrigationError={irrigationError}
 /> 
 )} 
         {activeMenu === "My Farms" && (
@@ -2672,7 +2675,15 @@ if (activeMenu === "Dashboard") {
         
 }
 
-function Dashboard({ stats, loading, error, crops }) { 
+function Dashboard({
+  stats,
+  loading,
+  error,
+  crops,
+  irrigationRecords,
+  irrigationLoading,
+  irrigationError
+}) {  
   return (
     <>
       <section className="welcome-banner">
@@ -2817,32 +2828,40 @@ function Dashboard({ stats, loading, error, crops }) {
 
       </section>
 
-      <section className="panel activity-panel">
-        <div className="panel-heading">
-          <div>
-            <h3>Recent Farm Activities</h3>
-            <p>Latest farming updates</p>
-          </div>
-        </div>
+      
+<section className="panel activity-panel">
+  <div className="panel-heading">
+    <div>
+      <h3>Recent Farm Activities</h3>
+      <p>Latest recorded irrigation activities</p>
+    </div>
+  </div>
 
-        <div className="activity-row">
-          <span className="activity-icon">💧</span>
-          <div>
-            <strong>Irrigation completed</strong>
-            <small>Rice field · Today</small>
-          </div>
-          <span className="activity-status">Completed</span>
+  {irrigationLoading ? (
+    <p>Loading recent activities...</p>
+  ) : irrigationError ? (
+    <p className="error-message">{irrigationError}</p>
+  ) : irrigationRecords && irrigationRecords.length > 0 ? (
+    irrigationRecords.slice(0, 5).map((record) => (
+      <div className="activity-row" key={record.id}>
+        <span className="activity-icon">💧</span>
+        <div>
+          <strong>
+            Irrigation completed — {record.crop_name || "Crop"}
+          </strong>
+          <small>
+            {record.farm_name || "Farm"} ·{" "}
+            {record.water_quantity_litres || 0} L
+          </small>
         </div>
-
-        <div className="activity-row">
-          <span className="activity-icon">🌱</span>
-          <div>
-            <strong>Crop monitoring updated</strong>
-            <small>Cotton field · Yesterday</small>
-          </div>
-          <span className="activity-status">Updated</span>
-        </div>
-      </section>
+        <span className="activity-status">Recorded</span>
+      </div>
+    ))
+  ) : (
+    <p>No recent farm activities recorded yet.</p>
+  )}
+</section>
+ 
     </>
   );
 }
