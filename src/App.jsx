@@ -707,21 +707,8 @@ async function loadWeather() {
   }
 
 // Load live dashboard statistics from the Cloudflare D1 API
+// Load live dashboard statistics
 async function loadDashboardStats() {
-  async function loadDashboardCrops() {
-  try {
-    const response = await fetch("/api/crops");
-    const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      throw new Error(data.message || "Unable to load crops");
-    }
-
-    setDashboardCrops(data.crops || []);
-  } catch (err) {
-    console.error("Dashboard crops error:", err);
-  }
-} 
   setDashboardLoading(true);
   setDashboardError("");
 
@@ -733,23 +720,7 @@ async function loadDashboardStats() {
       throw new Error(
         data.message || "Unable to load dashboard statistics"
       );
-    } 
-    
-    // Load live crop records for the dashboard
-async function loadDashboardCrops() {
-  try {
-    const response = await fetch("/api/crops");
-    const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      throw new Error(data.message || "Unable to load crops");
     }
-
-    setDashboardCrops(data.crops || []);
-  } catch (err) {
-    console.error("Dashboard crops error:", err);
-  }
-} 
 
     setDashboardStats({
       total_farmland: Number(data.stats.total_farmland || 0),
@@ -765,6 +736,24 @@ async function loadDashboardCrops() {
     setDashboardLoading(false);
   }
 }
+
+// Load live crop records
+async function loadDashboardCrops() {
+  try {
+    const response = await fetch("/api/crops");
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.message || "Unable to load crops"
+      );
+    }
+
+    setDashboardCrops(data.crops || []);
+  } catch (err) {
+    console.error("Dashboard crops error:", err);
+  }
+} 
   
 useEffect(() => {
   if (activeMenu === "My Farms") {
