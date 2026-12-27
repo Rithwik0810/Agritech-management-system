@@ -785,6 +785,7 @@ if (activeMenu === "Dashboard") {
   loadDashboardStats();
   loadDashboardCrops();
   loadWeather();
+  loadIrrigation();
 } 
 }, [activeMenu]);
 
