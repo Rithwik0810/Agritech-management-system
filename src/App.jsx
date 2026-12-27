@@ -784,6 +784,7 @@ useEffect(() => {
 if (activeMenu === "Dashboard") {
   loadDashboardStats();
   loadDashboardCrops();
+  loadWeather();
 } 
 }, [activeMenu]);
 
